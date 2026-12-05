@@ -66,19 +66,25 @@
         <div class="grid-2" style="gap:10px"><button type="button" class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary">Send code</button></div>
         <p class="small muted" style="margin:14px 0 0">No access to that email? <a href="contact.html#enquiry">Contact us</a> and we'll reset it for you.</p>
       </form>
-      <form id="newPwForm" class="hidden" novalidate>
+      <form id="verifyForm" class="hidden" novalidate>
         <p class="muted" id="sentTo"></p>
         <div class="form-error hidden"></div>
         <div class="field"><label>6-digit code</label><input class="input" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:.3em;font-weight:700;font-size:1.2rem"></div>
+        <div class="grid-2" style="gap:10px"><button type="button" class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary">Verify code</button></div>
+        <p class="small muted" style="margin:14px 0 0">Didn't get it? Check the spam folder, or <a href="#" id="resendCode">send a new code</a>.</p>
+      </form>
+      <form id="newPwForm" class="hidden" novalidate>
+        <div class="note" style="margin:0 0 14px"><span>✓</span><span>Code verified. Now choose a new password for <b id="pwFor"></b>.</span></div>
+        <div class="form-error hidden"></div>
         <div class="field"><label>New password</label>
           <div class="pw-wrap"><input class="input" type="password" name="password" minlength="6" maxlength="64" autocomplete="new-password"><button type="button" class="pw-toggle">Show</button></div>
           <span class="hint">At least 6 characters</span></div>
         <div class="field"><label>Confirm new password</label><input class="input" type="password" name="password2" maxlength="64" autocomplete="new-password"></div>
         <div class="grid-2" style="gap:10px"><button type="button" class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary">Set new password</button></div>
-        <p class="small muted" style="margin:14px 0 0">Didn't get it? Check the spam folder, or <a href="#" id="resendCode">send a new code</a>.</p>
       </form>`);
-    const cf = $('#codeForm', m.el), pf = $('#newPwForm', m.el);
-    let id = '';
+    const cf = $('#codeForm', m.el), vf = $('#verifyForm', m.el), pf = $('#newPwForm', m.el);
+    let id = '', code = '';
+    const step = (f) => { [cf, vf, pf].forEach((x) => x.classList.toggle('hidden', x !== f)); };
     cf.id.value = login.id.value.trim();
     (cf.id.value ? cf.querySelector('.btn-primary') : cf.id).focus();
 
@@ -89,7 +95,7 @@
         const r = await api('/api/forgot-password', { id });
         $('#sentTo', m.el).innerHTML = `We've sent a code to <b>${esc(r.email)}</b>. It works for ${r.minutes} minutes.`
           + (r.demoCode ? `<br><span class="badge brand" style="margin-top:6px">Prototype: no email is sent. Your code is ${esc(r.demoCode)}</span>` : '');
-        cf.classList.add('hidden'); pf.classList.remove('hidden'); pf.code.focus();
+        vf.code.value = ''; step(vf); vf.code.focus();
         return true;
       } catch (err) { showErr(errForm, err.message); return false; }
       finally { busy(btn, false); }
@@ -102,19 +108,35 @@
     });
     $('#resendCode', m.el).onclick = async (ev) => {
       ev.preventDefault();
-      if (await sendCode($('.btn-primary', pf), pf)) { const s = $('#sentTo', m.el); s.innerHTML = 'New code sent. ' + s.innerHTML.replace("We've sent a code", 'It went'); }
+      if (await sendCode($('.btn-primary', vf), vf)) { const s = $('#sentTo', m.el); s.innerHTML = 'New code sent. ' + s.innerHTML.replace("We've sent a code", 'It went'); }
     };
+    // Step 2: check the code; only then show the new password fields.
+    vf.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      showErr(vf, '');
+      const c = vf.code.value.replace(/\D/g, '');
+      if (c.length !== 6) { showErr(vf, 'Enter the 6-digit code from the email.'); return; }
+      const btn = $('.btn-primary', vf); busy(btn, true, 'Checking…');
+      try {
+        await api('/api/verify-reset-code', { id, code: c });
+        code = c; $('#pwFor', m.el).textContent = id; step(pf); pf.password.focus();
+      } catch (err) { showErr(vf, err.message); }
+      finally { busy(btn, false); }
+    });
+    // Step 3: the new password. If the code has run out meanwhile, go back to the code step.
     $('.pw-toggle', pf).onclick = (e) => { const show = pf.password.type === 'password'; pf.password.type = show ? 'text' : 'password'; e.currentTarget.textContent = show ? 'Hide' : 'Show'; };
     pf.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       showErr(pf, '');
-      const code = pf.code.value.replace(/\D/g, ''), password = pf.password.value;
-      if (code.length !== 6) { showErr(pf, 'Enter the 6-digit code from the email.'); return; }
+      const password = pf.password.value;
       if (password.length < 6) { showErr(pf, 'Password must be at least 6 characters.'); return; }
       if (password !== pf.password2.value) { showErr(pf, 'The two passwords do not match.'); return; }
       const btn = $('.btn-primary', pf); busy(btn, true, 'Saving…');
       try { await api('/api/reset-password', { id, code, password }); location.href = 'dashboard.html'; }
-      catch (err) { showErr(pf, err.message); busy(btn, false); }
+      catch (err) {
+        busy(btn, false);
+        if (/code/i.test(err.message)) { step(vf); showErr(vf, err.message); } else showErr(pf, err.message);
+      }
     });
   }
   $('#resetPwLink').addEventListener('click', (e) => { e.preventDefault(); openReset(); });

@@ -79,6 +79,13 @@
   const FEEDBACK = { clarity: { yes: 'Yes', mostly: 'Mostly', no: 'No' }, helpful: { yes: 'Yes', little: 'A little', no: 'Not really' } };
   const fbOf = (db, id) => (db.feedback || {})[id] || null;
   const maskEmail = (e) => { const [n, d] = String(e).split('@'); return d ? n.slice(0, 2) + '•'.repeat(Math.max(3, n.length - 2)) + '@' + d : ''; };
+  function checkResetCode(id, code) {
+    if (!/^\d{6}$/.test(code)) fail(400, 'Enter the 6-digit code from the email.');
+    let r = null; try { r = JSON.parse(ss('nxpath_demo_reset')); } catch {}
+    if (!r || r.id !== id || r.exp < Date.now()) fail(400, 'This code has expired. Please ask for a new one.');
+    if (r.tries >= 5) fail(400, 'Too many wrong codes. Please ask for a new one.');
+    if (r.code !== code) { r.tries++; ss('nxpath_demo_reset', JSON.stringify(r)); const left = 5 - r.tries; fail(400, left > 0 ? `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That code is not right. Please ask for a new one.'); }
+  }
   function me(db) { const s = db.students.find((x) => x.id === ls(SID_KEY)); if (!s) fail(401, 'Please log in again.'); return s; }
   function admin() { if (ss(ADMIN_KEY) !== '1') fail(401, 'Admin login required.'); }
 
@@ -149,14 +156,11 @@
       ss('nxpath_demo_reset', JSON.stringify({ id, code, exp: Date.now() + 10 * 60e3, tries: 0 }));
       return { email: maskEmail(s.email), minutes: 10, demoCode: code };
     },
+    'POST /api/verify-reset-code': async (db, b) => { checkResetCode(clean(b.id, 20).toUpperCase().replace(/\s/g, ''), clean(b.code, 12).replace(/\D/g, '')); return { ok: true }; },
     'POST /api/reset-password': async (db, b) => {
-      const id = clean(b.id, 20).toUpperCase().replace(/\s/g, ''), code = clean(b.code, 12).replace(/\D/g, ''), pw = String(b.password || '');
-      if (!/^\d{6}$/.test(code)) fail(400, 'Enter the 6-digit code from the email.');
+      const id = clean(b.id, 20).toUpperCase().replace(/\s/g, ''), pw = String(b.password || '');
       if (pw.length < 6 || pw.length > 64) fail(400, 'Password must be at least 6 characters.');
-      let r = null; try { r = JSON.parse(ss('nxpath_demo_reset')); } catch {}
-      if (!r || r.id !== id || r.exp < Date.now()) fail(400, 'This code has expired. Please ask for a new one.');
-      if (r.tries >= 5) fail(400, 'Too many wrong codes. Please ask for a new one.');
-      if (r.code !== code) { r.tries++; ss('nxpath_demo_reset', JSON.stringify(r)); const left = 5 - r.tries; fail(400, left > 0 ? `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That code is not right. Please ask for a new one.'); }
+      checkResetCode(id, clean(b.code, 12).replace(/\D/g, ''));
       const s = db.students.find((x) => x.id === id);
       s.passwordHash = await hash(pw); delete s.issuedPassword;
       ss('nxpath_demo_reset', null); ls(SID_KEY, s.id);

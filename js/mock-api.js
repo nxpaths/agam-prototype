@@ -78,7 +78,11 @@
   }
   const FEEDBACK = { clarity: { yes: 'Yes', mostly: 'Mostly', no: 'No' }, helpful: { yes: 'Yes', little: 'A little', no: 'Not really' } };
   const fbOf = (db, id) => (db.feedback || {})[id] || null;
-  const maskEmail = (e) => { const [n, d] = String(e).split('@'); return d ? n.slice(0, 2) + '•'.repeat(Math.max(3, n.length - 2)) + '@' + d : ''; };
+  const maskEmail = (e) => { // same as lib/mail.js
+    const [name, d] = String(e).split('@'); if (!d) return '';
+    const n = name.length, [a, z] = n >= 10 ? [4, 2] : n >= 7 ? [3, 2] : n >= 4 ? [2, 1] : [1, 0];
+    return name.slice(0, a) + '•'.repeat(Math.min(6, Math.max(3, n - a - z))) + (z ? name.slice(-z) : '') + '@' + d;
+  };
   function checkResetCode(id, code) {
     if (!/^\d{6}$/.test(code)) fail(400, 'Enter the 6-digit code from the email.');
     let r = null; try { r = JSON.parse(ss('nxpath_demo_reset')); } catch {}

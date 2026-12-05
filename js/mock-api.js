@@ -107,7 +107,7 @@
       let id; do { id = `NXP${yy}${Math.floor(10000 + Math.random() * 90000)}`; } while (db.students.some((s) => s.id === id));
       const { password, ...rest } = f;
       db.students.unshift({ id, ...rest, passwordHash: await hash(password), createdAt: now(), source: 'individual', payStatus: 'unpaid' });
-      return { id, name: f.name, existing: false, questionnaire: QUESTIONNAIRES[questionnaireKeyFor(f.board, f.grade)].title, fee: db.settings.fee };
+      return { id, name: f.name, existing: false, questionnaire: QUESTIONNAIRES[questionnaireKeyFor(f.board, f.grade)].title, fee: db.settings.fee, emailedTo: maskEmail(f.email) };
     },
     'POST /api/login': async (db, b) => {
       const id = clean(b.id, 20).toUpperCase().replace(/\s/g, '');

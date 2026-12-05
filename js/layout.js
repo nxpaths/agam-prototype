@@ -70,7 +70,7 @@ window.nxLogo = function (href = 'index.html', extra = '') {
         </div>
         <div>
           <h4>Explore</h4>
-          <a href="about.html">About Us</a><a href="why.html">Why Creative Career Assessment</a><a href="services.html">Our Services</a><a href="contact.html">Contact</a>
+          <a href="about.html">About Us</a><a href="why.html">Why Creative Career Assessment</a><a href="services.html">Our Services</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a>
         </div>
         <div>
           <h4>Students</h4>

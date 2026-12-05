@@ -59,6 +59,7 @@
         <div class="nm">${esc(r.name)} · ${esc(B.name)}</div>
       </div>
       ${r.questionnaire ? `<p class="small muted" style="margin-top:-6px">Your assessment: <b>${esc(r.questionnaire)}</b></p>` : ''}
+      ${r.emailedTo ? `<p class="small muted" style="margin-top:-4px">✉ We've also emailed the User ID to <b>${esc(r.emailedTo)}</b>.</p>` : ''}
       ${!r.existing && r.fee ? `<div class="note" style="margin-bottom:14px;text-align:left"><span>₹</span><span><b>Next step:</b> pay the test fee of <b>₹${esc(r.fee)}</b> by UPI to unlock your assessment.</span></div>` : ''}
       <div class="grid-2" style="gap:10px">
         <button class="btn btn-outline" id="copyId">Copy User ID</button>

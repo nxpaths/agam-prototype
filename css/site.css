@@ -469,3 +469,5 @@ tr.row-skip td { color: var(--ink-3); }
 .fb-chip input:checked + span { border-color: var(--brand); background: var(--brand); color: #fff; }
 .fb-pill { color: #f59e0b; white-space: nowrap; letter-spacing: 1px; }
 @media print { .fb-box { display: none; } }
+/* feedback prompt at the end of the Result Card */
+.fb-end { margin-top: 28px; padding: 18px 20px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; background: var(--surface, #fff); }

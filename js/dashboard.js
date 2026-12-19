@@ -43,13 +43,15 @@
     $('.dash-grid').classList.add('done');
     $('#headActions').innerHTML = `<button class="btn btn-outline" id="printCard">⬇ Download / Print Result Card</button>`;
     $('#printCard').onclick = () => window.print(); // the site's security policy blocks inline onclick="…"
-    main.innerHTML = renderReport(a.result, { name: p.name.split(' ')[0] });
+    main.innerHTML = renderReport(a.result, { name: p.name.split(' ')[0] }) + '<div class="fb-box fb-end" id="fbEnd"></div>';
     animateReport(main);
-    renderFeedbackBox();
     if (sessionStorage.getItem('nxpath_just_submitted')) {
       sessionStorage.removeItem('nxpath_just_submitted'); toast('Here is your Result Card!', 'ok');
-      if (!me.feedback) setTimeout(() => openFeedback(true), 1800); // ask once, right after the test
-    } else if (location.hash === '#feedback') openFeedback(false);
+      if (!me.feedback) sessionStorage.setItem('nxpath_ask_feedback', '1'); // ask once, after the Result Card has been read
+    }
+    renderFeedbackBox();
+    if (location.hash === '#feedback') openFeedback(false);
+    else if (sessionStorage.getItem('nxpath_ask_feedback') && !me.feedback) askAfterReading();
     return;
   }
 
@@ -241,7 +243,30 @@
   // ---------- feedback (after the test) ----------
   // Function declarations only: the Result Card branch above returns before any const down here is set.
   function stars(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+  // The popup waits until the student has scrolled to the end of the Result Card (and spent a little time on it),
+  // so it never covers the result. If they don't scroll that far, the prompts at the end and in the profile remain.
+  function askAfterReading() {
+    const end = $('#fbEnd'), shownAt = Date.now();
+    if (!end || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      setTimeout(() => {
+        if (me.feedback || !sessionStorage.getItem('nxpath_ask_feedback') || document.querySelector('.modal-back')) return;
+        sessionStorage.removeItem('nxpath_ask_feedback');
+        openFeedback(true);
+      }, Math.max(1500, 10000 - (Date.now() - shownAt)));
+    }, { threshold: 0.6 });
+    io.observe(end);
+  }
   function renderFeedbackBox() {
+    const end = $('#fbEnd');
+    if (end) {
+      end.innerHTML = me.feedback ? '' : `<div class="fb-title">You've seen your Result Card. How was the assessment?</div>
+        <p class="small muted" style="margin:2px 0 10px">Tell us in under a minute. It helps us improve.</p><button class="btn btn-primary btn-sm" id="fbEndOpen">Give feedback</button>`;
+      end.classList.toggle('hidden', !!me.feedback);
+      if (!me.feedback) $('#fbEndOpen').onclick = () => { sessionStorage.removeItem('nxpath_ask_feedback'); openFeedback(false); };
+    }
     const f = me.feedback, box = $('#fbBox');
     if (!box) return;
     box.innerHTML = f
@@ -260,7 +285,7 @@
       `<label class="fb-chip"><input type="radio" name="${name}" value="${v}" ${cur === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
     const m = modal(`
       <h2>${justFinished ? 'Well done! How was it?' : 'Your feedback'}</h2>
-      <p class="muted">${justFinished ? 'You have finished the assessment. Tell us how it went. It takes under a minute.' : 'Tell us how the assessment went. You can change your answers any time.'}</p>
+      <p class="muted">${justFinished ? 'You have finished the assessment and seen your Result Card. Tell us how it went. It takes under a minute.' : 'Tell us how the assessment went. You can change your answers any time.'}</p>
       <form id="fbForm" novalidate>
         <div class="form-error hidden"></div>
         <div class="field"><label>Overall, how was your assessment experience? <span class="req">*</span></label>

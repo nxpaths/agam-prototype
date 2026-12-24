@@ -1,6 +1,7 @@
 'use strict';
 // Renders the full student report (used by student dashboard and admin drawer).
 function renderReport(r, opts = {}) {
+  if (r.kind === 'riasec') return renderDiscoverReport(r, opts);
   const bandBadge = (b) => `<span class="badge ${b.tone}"><span class="dot"></span>${esc(b.label)}</span>`;
   const pct = Math.round(r.total);
   const C = 2 * Math.PI * 74;
@@ -120,6 +121,95 @@ function renderReport(r, opts = {}) {
     <p class="disclaimer">These results are exploration suggestions, not a definitive career decision. Please discuss them with your parents and teachers, and consider your subject marks and eligibility requirements before choosing a stream. ${r.unanswered ? `<b>${r.unanswered} question(s) were left unanswered.</b>` : ''}</p>
   </div>`;
   return html;
+}
+
+// Career Discovery Assessment: interest areas (10–50), personality and work habits (average 1–5) and aptitude raw marks,
+// reported as the assessor manual sets out. No overall score and no stream decision.
+function renderDiscoverReport(r, opts = {}) {
+  const top = r.topInterests;
+  const topKeys = top.map((a) => a.key);
+  const fmt1 = (n) => (n == null ? '—' : Number(n).toFixed(1));
+  const scaleRow = (s) => `
+    <div class="mini">
+      <span>${esc(s.name)}</span><b>${fmt1(s.mean)}<small class="muted">/5</small></b>
+      <div class="bar" style="grid-column:1/-1"><i class="${s.tone}" data-w="${s.pct ?? 0}"></i></div>
+      <span class="small muted" style="grid-column:1/-1;margin-top:-2px">${esc(s.wording)}</span>
+    </div>`;
+  return `
+  <div class="report">
+    <section class="score-hero solo">
+      <div>
+        <div class="small" style="opacity:.75;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Career Discovery Scorecard${r.title ? ' · ' + esc(r.title) : ''}</div>
+        <h2>${opts.name ? esc(opts.name) + ', your' : 'Your'} top interest areas</h2>
+        <p>What you enjoy most, from Part 1. Use them to explore pathways with your parents, teachers and counsellor.</p>
+        <div class="stream-pills">${top.map((a, i) => `<span class="stream-pill ${i === 0 ? 'top' : ''}">${i === 0 ? '★ ' : ''}${esc(a.name)}</span>`).join('')}</div>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="card card-pad">
+        <div class="section-title"><h3>Interest profile</h3><span class="muted small">Each area 10–50</span></div>
+        ${r.interestAreas.map((a) => `
+          <div class="dim-row">
+            <div class="nm">${esc(a.name)} ${topKeys.includes(a.key) ? '<span class="badge brand">Top 3</span>' : ''}</div>
+            <div class="sc">${a.score == null ? '—' : fmt1(a.score).replace(/\.0$/, '')}<small>/${a.max}</small></div>
+            <div class="bar"><i class="${topKeys.includes(a.key) ? 'positive' : 'explore'}" data-w="${a.pct ?? 0}"></i></div>
+          </div>`).join('')}
+        <p class="small muted" style="margin:10px 0 0">Areas within 3 points of each other are treated as tied.${r.tiedWithTop.length ? ` <b>${esc(r.tiedWithTop.join(', '))}</b> ${r.tiedWithTop.length > 1 ? 'are' : 'is'} level with your third area.` : ''}</p>
+      </section>
+
+      <section class="card card-pad">
+        <div class="section-title"><h3>Pathways to explore</h3><span class="badge brand">Top 3</span></div>
+        ${top.map((a, i) => `
+          <div class="interest">
+            <div class="rank">${i + 1}</div>
+            <div style="flex:1">
+              <h4>${esc(a.name)}</h4>
+              <p class="small muted" style="margin:0 0 8px">You tend to enjoy: ${esc(a.enjoys.toLowerCase())}</p>
+              <div class="chips">${a.pathways.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+            </div>
+          </div>`).join('')}
+      </section>
+    </div>
+
+    <section class="card card-pad">
+      <div class="section-title"><h3>Reasoning</h3><span class="muted small">Correct answers in Part 4</span></div>
+      <div class="apt-grid">
+        ${r.aptitudeAreas.map((a) => `
+          <div class="apt">
+            <div class="t">${esc(a.name)}</div>
+            <b>${a.score}<small>/${a.max}</small></b>
+            <div class="bar" style="height:6px;margin-top:8px"><i class="positive" data-w="${a.pct}"></i></div>
+            <p>${esc(a.about)}</p>
+          </div>`).join('')}
+        <div class="apt">
+          <div class="t">Total</div>
+          <b>${r.aptitude.score}<small>/${r.aptitude.max}</small></b>
+          <div class="bar" style="height:6px;margin-top:8px"><i class="positive" data-w="${Math.round((r.aptitude.score / r.aptitude.max) * 100)}"></i></div>
+          <p>All three reasoning sections together</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="card card-pad">
+        <div class="section-title"><h3>What you are like</h3><span class="muted small">Part 2 · average 1–5</span></div>
+        ${r.personality.map(scaleRow).join('')}
+        <p class="small muted" style="margin:6px 0 0">These describe how you usually are. They are not strengths or weaknesses.</p>
+      </section>
+      <section class="card card-pad">
+        <div class="section-title"><h3>How you work</h3><span class="muted small">Part 3 · average 1–5</span></div>
+        ${r.attitude.map(scaleRow).join('')}
+      </section>
+    </div>
+
+    ${opts.admin && r.notes && r.notes.length ? `<section class="card card-pad admin-only">
+      <div class="section-title"><h3>Notes for the counsellor</h3><span class="badge brand">Admin only</span></div>
+      <ul class="next-steps">${r.notes.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+    </section>` : ''}
+
+    <p class="disclaimer">These results are starting points for a discussion, not decisions. Please talk them over with your parents, teachers or counsellor, alongside your subject marks. Results alone should not be used to choose or reject a stream. ${r.unanswered ? `<b>${r.unanswered} question(s) were left unanswered.</b>` : ''}</p>
+  </div>`;
 }
 
 function animateReport(root) {

@@ -7,9 +7,9 @@
  */
 (function () {
   const { QUESTIONNAIRES, BOARDS, questionnaireKeyFor, publicQuestionnaire } = window.NxpathQuestions;
-  const { score } = window.NxpathScoring;
+  const { score, CSV_SCORE_HEAD, csvScoreCells, CSV_ANSWER_HEAD, csvAnswerCells } = window.NxpathScoring;
   const { normUtr, validUtr, accessOf, checkSheetRow, slipPassword, SCHOOL_PAY_MODES, schoolPayStatus } = window.NxpathAccess;
-  const DB_KEY = 'nxpath_demo_db_v4', SID_KEY = 'nxpath_demo_sid', ADMIN_KEY = 'nxpath_demo_admin';
+  const DB_KEY = 'nxpath_demo_db_v5', SID_KEY = 'nxpath_demo_sid', ADMIN_KEY = 'nxpath_demo_admin';
   const ADMIN_PASSWORD = 'demo123';
   const MAX_VIOLATIONS = 3;
   const randInt = (n) => Math.floor(Math.random() * n);
@@ -238,7 +238,7 @@
           return {
             ...profile(s), boardName: (BOARDS[s.board] || BOARDS.state).short, questionnaire: k, questionnaireTitle: QUESTIONNAIRES[k].title,
             status: a ? a.status : 'not_started', violations: a ? a.violations : 0, startedAt: a?.startedAt || null, submittedAt: a?.submittedAt || null,
-            autoSubmitted: !!a?.autoSubmitted, total: r ? r.total : null, topStream: r ? r.streams[0].key : null, streams: r ? r.recommendedStreams : null,
+            autoSubmitted: !!a?.autoSubmitted, total: r ? r.total : null, topStream: r ? (r.streams ? r.streams[0].key : r.topKey) : null, streams: r ? r.recommendedStreams : null,
             topInterests: r ? r.topInterests.map((t) => t.name) : null, source: s.source || 'individual', batchId: s.batchId || null,
             payment: s.source === 'school' ? (schoolPayStatus(batchOf(db, s)?.feeTotal, batchOf(db, s)?.feePaid) === 'paid' ? 'school' : 'school_due') : db.settings.fee > 0 ? s.payStatus : 'free', paymentRef: s.payRef || null, paymentNote: s.payNote || null, paymentAt: s.payAt || null, paidAt: s.paidAt || null,
           };
@@ -398,21 +398,15 @@
   function exportCsv() {
     const db = store.get();
     const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-    const L = 'ABCDE';
     const head = ['ID', 'Name', 'DOB', 'Grade', 'Board', 'Questionnaire', 'School', 'District', 'Mobile', 'Email', 'Parent', 'Registered', 'Status', 'Submitted', 'Auto-submitted', 'Tab violations',
-      'Route', 'Payment', 'UPI transaction ID', 'Total /100', 'Interests', 'Personality', 'Attitude', 'Aptitude', 'Values', 'Numerical', 'Verbal', 'Logical', 'Applied', 'Stream 1', 'Stream 2', 'Top interests',
-      ...Array.from({ length: 100 }, (_, i) => 'Q' + (i + 1))];
+      'Route', 'Payment', 'UPI transaction ID', ...CSV_SCORE_HEAD, ...CSV_ANSWER_HEAD];
     const lines = [head.join(',')];
     for (const s of db.students) {
       const a = db.attempts[s.id], r = a && a.result, ans = a ? a.answers : {};
       const k = a ? a.questionnaire : questionnaireKeyFor(s.board, s.grade);
-      const d = r ? Object.fromEntries(r.dimensions.map((x) => [x.key, `${x.score}/${x.max}`])) : {};
-      const ap = r ? Object.fromEntries(r.aptitudeAreas.map((x) => [x.key, `${x.score}/${x.max}`])) : {};
       lines.push([s.id, s.name, s.dob, s.grade, (BOARDS[s.board] || BOARDS.state).name, QUESTIONNAIRES[k].title, s.school, s.district, s.mobile, s.email, s.parentName, s.createdAt,
         a ? a.status : 'not_started', a?.submittedAt, a?.autoSubmitted ? 'yes' : '', a ? a.violations : 0, s.source === 'school' ? 'School' : 'Individual', s.source === 'school' ? 'paid by school' : s.payStatus, s.payRef,
-        r?.total, d.interests, d.personality, d.attitude, d.aptitude, d.values, ap.numerical, ap.verbal, ap.logical, ap.applied,
-        r?.recommendedStreams[0], r?.recommendedStreams[1], r?.topInterests.map((t) => t.name).join('; '),
-        ...Array.from({ length: 100 }, (_, i) => (ans[i + 1] != null ? L[ans[i + 1]] : ''))].map(esc).join(','));
+        ...csvScoreCells(r), ...csvAnswerCells(k, ans)].map(esc).join(','));
     }
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
@@ -441,7 +435,7 @@
       if (h) h.insertAdjacentHTML('afterend', `<div class="demo-hint">Try a sample student (password <b>demo1234</b>):<br>
         <button type="button" class="chip" data-id="NXP2610003">NXP2610003 · new registration · pays ₹999 by UPI QR first</button>
         <button type="button" class="chip" data-id="NXP2610001">NXP2610001 · State Board, Class 10 · paid, ready to take the test</button>
-        <button type="button" class="chip" data-id="NXP2610004">NXP2610004 · International, Class 12 · paid · Grade 11 &amp; 12 test</button>
+        <button type="button" class="chip" data-id="NXP2610004">NXP2610004 · International, Class 12 · paid, ready to take the test</button>
         <button type="button" class="chip" data-id="NXP2610005">NXP2610005 · school login · test window open today</button>
         <button type="button" class="chip" data-id="NXP2610002">NXP2610002 · completed · has a Result Card</button></div>`);
       document.querySelectorAll('.demo-hint [data-id]').forEach((b) => b.onclick = () => {

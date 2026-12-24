@@ -13,6 +13,8 @@ const SCALES = {
   agree2: ['Strongly Disagree', 'Disagree', 'Neither Agree nor Disagree', 'Agree', 'Strongly Agree'],
   interest: ['Not at all interested', 'Slightly interested', 'Moderately interested', 'Very interested', 'Extremely interested'],
   importance: ['Not Important', 'Slightly Important', 'Moderately Important', 'Important', 'Very Important'],
+  enjoy: ['Not at all', 'Not much', 'Not sure', 'Quite a lot', 'Very much'],
+  likeme: ['Not like me', 'A little like me', 'Sometimes like me', 'Mostly like me', 'Very like me'],
 };
 
 const BOARDS = {
@@ -605,6 +607,201 @@ const CLASS10_OPTS = {
   scoring: CLASS10_SCORING,
 };
 
+// ---------------------------------------------------------------- "Discover Yourself" pilot version 1.0 (Dec 2026)
+// Student_Assessment_Booklet.docx + Assessor_Manual_and_Answer_Key.docx: 120 questions, the same set for every board and class.
+// 1–99 are rated 1–5 (11 of them reverse-scored); 100–120 have one correct answer. Wording is exactly as in the booklet.
+const DISCOVER_LIKERT = [
+  "I enjoy repairing a bicycle or changing a flat tyre.",
+  "I like using tools such as a screwdriver, hammer or pliers.",
+  "I would enjoy growing vegetables or looking after a garden.",
+  "I like making working models with wires, motors or batteries.",
+  "I would enjoy a trek, camp or nature trail.",
+  "I like opening old gadgets to see the parts inside.",
+  "I enjoy sports or games that need strength and body control.",
+  "I would like to learn how to drive or service farm or factory machines.",
+  "I like helping with repair work at home, such as fixing a leaking tap.",
+  "I prefer practical lab or workshop classes to only listening.",
+  "I like doing experiments to check whether an idea is true.",
+  "I enjoy watching programmes about space, the human body or nature.",
+  "I often ask “why” something happens and look for the answer.",
+  "I like finding patterns in numbers or information.",
+  "I enjoy logic games such as Sudoku or chess.",
+  "I would like to study living things under a microscope.",
+  "I like comparing facts from different sources before I believe them.",
+  "I enjoy trying to write or understand computer programs.",
+  "I would enjoy a science project that takes many weeks of study.",
+  "I like thinking through a difficult question on my own.",
+  "I enjoy sketching people, places or cartoon-style ideas of my own.",
+  "I like making up stories, scripts or song lines.",
+  "I would enjoy acting in a skit or role play.",
+  "I like choosing colours and layouts for posters or invitations.",
+  "I enjoy singing, or creating my own tunes.",
+  "I like learning or performing dance steps.",
+  "I would enjoy making short videos or editing photos.",
+  "I like making new things from clay, paper or waste material.",
+  "I enjoy visiting places that show craft, design or culture.",
+  "I like doing a task in my own creative way.",
+  "I like explaining a lesson to a classmate who finds it hard.",
+  "I listen patiently when a friend is upset.",
+  "I would enjoy helping at a health or blood donation camp.",
+  "I like welcoming new students and helping them settle in.",
+  "I enjoy spending time with elderly people and hearing their experiences.",
+  "I would like to teach basic reading to younger children.",
+  "I like helping friends settle a disagreement.",
+  "I enjoy joining activities that keep my neighbourhood clean and safe.",
+  "I would like a job where I care for people’s well-being.",
+  "I notice when someone is left out and try to include them.",
+  "I like planning a stall, sale or small money-making idea.",
+  "I am happy to be chosen as class or team captain.",
+  "I enjoy speaking in front of the school assembly.",
+  "I like persuading others to support a plan.",
+  "I enjoy bargaining or selling things.",
+  "I like organising people for an event.",
+  "I would like to start my own business one day.",
+  "I enjoy competitions where I can present and defend my ideas.",
+  "I like taking quick decisions when a group is unsure.",
+  "I am curious about how companies earn and use money.",
+  "I like keeping my notes and files neatly arranged.",
+  "I enjoy keeping a record of money spent or saved.",
+  "I check my work carefully to find small mistakes.",
+  "I like filling in tables, charts or registers correctly.",
+  "I prefer tasks that come with clear rules.",
+  "I enjoy making a checklist and ticking off each item.",
+  "I like sorting books, data or objects into groups.",
+  "I would enjoy work that involves computers, records and accuracy.",
+  "I like planning my day with a timetable.",
+  "I feel comfortable doing a task in a fixed, step-by-step way.",
+  "I start conversations easily, even with new people.",
+  "I usually stay quiet when I am in a group.",
+  "I feel cheerful and lively on most days.",
+  "I enjoy busy events where many people are present.",
+  "I would rather spend most of my free time alone.",
+  "I like trying exciting things that I have not done before.",
+  "I enjoy working with a partner or team.",
+  "I have plenty of energy for activities after school.",
+  "I like learning about customs that are different from mine.",
+  "I enjoy imagining how life may be in the future.",
+  "I stop to notice beautiful things, such as the evening sky.",
+  "I am not interested in trying new ways of doing things.",
+  "I enjoy talking about big questions, such as what makes a life good.",
+  "Music, pictures or poems can stir strong feelings in me.",
+  "I find it boring to think about new ideas.",
+  "I like picking up a new hobby.",
+  "I rarely use my imagination.",
+  "I enjoy a tricky question that has more than one possible answer.",
+  "I speak politely even when I disagree.",
+  "I am willing to give someone a second chance.",
+  "I think about how my words may make others feel.",
+  "I find it hard to care about other people’s problems.",
+  "I share my things or time when someone needs help.",
+  "I usually believe that people mean well.",
+  "I often put my own wishes first, even if it hurts others.",
+  "I can give honest feedback in a gentle way.",
+  "I treat people with respect, whatever their background.",
+  "I finish the work that I begin.",
+  "I keep trying even when a subject is difficult.",
+  "I often put off my work until the last moment.",
+  "I keep my study space tidy.",
+  "People can count on me to keep my promises.",
+  "I give up quickly when I face a problem.",
+  "I set goals and plan the steps to reach them.",
+  "I often forget or lose things that I need for school.",
+  "I try to do better than I did last time.",
+  "I reach class and submit work on time.",
+  "I find it hard to stay calm and act when things go wrong.",
+  "I learn from my mistakes and make changes.",
+];
+const DISCOVER_APT = [
+  ["40% of 75 is the same as 75% of which number?", ["30", "35", "40", "75"]],
+  ["Meena can paint a wall three times as fast as Ravi. Working together, they finish it in 9 hours. How long would Ravi take alone?", ["36 hours", "27 hours", "18 hours", "12 hours"]],
+  ["A water tank is 3/5 full. After 40 more litres are poured in, it is 4/5 full. How much can the tank hold?", ["120 litres", "160 litres", "240 litres", "200 litres"]],
+  ["Which number comes next?  2, 6, 12, 20, 30, ___", ["40", "42", "44", "36"]],
+  ["Which word is spelt correctly?", ["Neccessary", "Necessary", "Necesary", "Neccesary"]],
+  ["Choose the word closest in meaning to FRAGILE.", ["Strong", "Heavy", "Delicate", "Rough"]],
+  ["Complete the sentence: My sister ______ the violin since she was six.", ["plays", "is playing", "played", "has been playing"]],
+  ["Choose the correct sentence.", ["The dog wagged it’s tail.", "The dog wagged its tail.", "The dog wagged its’ tail.", "The dog wagged tail its."]],
+  ["The museum ______ showed us ancient coins and explained their history.", ["curator", "tailor", "pilot", "plumber"]],
+  ["Ravi said, “The test was a piece of cake.” What did he mean?", ["Cake was served after the test", "The test was very long", "The test was very easy", "The test was put off"]],
+  ["Butterfly : Caterpillar :: Frog : ?", ["Pond", "Fish", "Insect", "Tadpole"]],
+  ["Choose the word opposite in meaning to SCARCE.", ["Plentiful", "Rare", "Limited", "Costly"]],
+  ["All science club members may use the lab. Meera is a science club member. Which statement must be true?", ["Meera likes science the most", "Meera may use the lab", "Only Meera may use the lab", "Everyone who uses the lab is a club member"]],
+  ["You want to push a heavy box up into a truck. Which choice needs the least pushing force? (Ignore friction.)", ["A short, steep plank", "Lifting it straight up", "A long, gently sloping plank", "Pulling it straight up with a rope"]],
+  ["What is the tool in the picture mainly used for?", ["Holding pieces firmly together", "Cutting a metal wire", "Measuring length", "Making holes"]],
+  ["Two equal forces pull a box that is at rest, as shown. What will the box do?", ["Move to the left", "Move to the right", "Stay at rest", "Move upwards"]],
+  ["Four spoons are left in a bowl of hot soup. Which handle will become hot fastest?", ["Wooden spoon", "Plastic spoon", "Rubber spoon", "Steel spoon"]],
+  ["A tank full of water has two small holes of the same size, A and B. From which hole will water come out faster?", ["Hole A", "Hole B", "Both at the same speed", "No water will come out of either"]],
+  ["A bicycle tyre has gone flat. Which device is used to put air into it?", ["Air pump", "Pulley", "Gear", "Winch"]],
+  ["Gear A turns clockwise. Which other gear or gears also turn clockwise?", ["Only B", "Only C", "B and D", "Only D"]],
+  ["The rope is pulled down on the right side, as shown. The rope does not slip. Which way does the wheel turn?", ["Clockwise", "Anticlockwise", "It first turns one way, then the other", "It does not turn"]],
+];
+const DISCOVER_KEY = 'CADBBCDBACDABCACDBABA'; // questions 100–120, from the answer key
+const DISCOVER_PICTURES = {
+  114: 'A C-shaped metal frame with a screw that tightens against one end',
+  115: 'A box on the floor pulled left by 20 N and right by 20 N',
+  117: 'A tank full of water with hole A high on the side and hole B near the bottom',
+  119: 'Four gears in a row, A, B, C and D, each meshed with the next; A turns clockwise',
+  120: 'A wheel hanging from a bar, a rope over it with a load on the left and the right side pulled down',
+};
+const DISCOVER_SCALES = {
+  interests: [
+    { key: 'realistic', name: 'Realistic', from: 1, to: 10, enjoys: 'Hands-on, practical, outdoor work', pathways: ['Engineering trades', 'Agriculture', 'Technician roles', 'Sports'] },
+    { key: 'investigative', name: 'Investigative', from: 11, to: 20, enjoys: 'Finding out, analysing, experimenting', pathways: ['Science', 'Medicine', 'Research', 'Computing'] },
+    { key: 'artistic', name: 'Artistic', from: 21, to: 30, enjoys: 'Creating and expressing ideas', pathways: ['Design', 'Media', 'Performing and visual arts', 'Architecture'] },
+    { key: 'social', name: 'Social', from: 31, to: 40, enjoys: 'Helping, teaching, caring', pathways: ['Teaching', 'Nursing', 'Counselling', 'Social work'] },
+    { key: 'enterprising', name: 'Enterprising', from: 41, to: 50, enjoys: 'Leading, persuading, organising', pathways: ['Business', 'Management', 'Law', 'Marketing'] },
+    { key: 'conventional', name: 'Conventional', from: 51, to: 60, enjoys: 'Order, records, accuracy', pathways: ['Accounting', 'Banking', 'Administration', 'Data work'] },
+  ],
+  personality: [
+    { key: 'extraversion', name: 'Extraversion', from: 61, to: 68, about: 'Energy from people and activity' },
+    { key: 'openness', name: 'Openness', from: 69, to: 78, about: 'Curiosity about new ideas and experiences' },
+    { key: 'agreeableness', name: 'Agreeableness', from: 79, to: 87, about: 'Kindness, respect and cooperation' },
+  ],
+  attitude: [
+    { key: 'workhabits', name: 'Work habits and attitude', from: 88, to: 99, about: 'Finishing work, planning and keeping going' },
+  ],
+  aptitude: [
+    { key: 'numerical', name: 'Numerical Reasoning', from: 100, to: 103, about: 'Working with numbers, fractions and number patterns' },
+    { key: 'verbal', name: 'Verbal Reasoning', from: 104, to: 112, about: 'Spelling, word meaning, grammar and reasoning with words' },
+    { key: 'applied', name: 'Applied and Mechanical Reasoning', from: 113, to: 120, about: 'Forces, tools, machines and everyday science' },
+  ],
+};
+const DISCOVER_REVERSE = [62, 65, 72, 75, 77, 82, 85, 90, 93, 95, 98];
+
+function buildDiscover() {
+  const ids = (s) => Array.from({ length: s.to - s.from + 1 }, (_, i) => s.from + i);
+  const sections = [
+    { key: 'interests', name: 'Part 1: What do you enjoy?', short: 'Part 1 · Enjoy', scored: true, intro: 'How much would you enjoy each activity? You can answer even if you have not tried it yet.' },
+    { key: 'personality', name: 'Part 2: What are you like?', short: 'Part 2 · Like', scored: true, intro: 'Think about how you usually are.' },
+    { key: 'attitude', name: 'Part 3: How do you work?', short: 'Part 3 · Work', scored: true, intro: 'Think about your school work and daily duties.' },
+    { key: 'aptitude', name: 'Part 4: Think and solve', short: 'Part 4 · Solve', scored: true, intro: 'Choose one answer for each question. You may use rough paper. No calculator.' },
+  ];
+  const scaleOf = { interests: 'enjoy', personality: 'likeme', attitude: 'likeme' };
+  const questions = [];
+  for (const dim of ['interests', 'personality', 'attitude']) {
+    for (const s of DISCOVER_SCALES[dim]) {
+      for (const id of ids(s)) {
+        questions.push({ id, dim, scaleKey: s.key, type: 'single', scale: scaleOf[dim], text: DISCOVER_LIKERT[id - 1], options: SCALES[scaleOf[dim]], ...(DISCOVER_REVERSE.includes(id) ? { reverse: true } : {}) });
+      }
+    }
+  }
+  for (const s of DISCOVER_SCALES.aptitude) {
+    for (const id of ids(s)) {
+      const [text, options] = DISCOVER_APT[id - 100];
+      const q = { id, dim: 'aptitude', type: 'single', text, options, correct: 'ABCD'.indexOf(DISCOVER_KEY[id - 100]), area: s.key };
+      if (DISCOVER_PICTURES[id]) Object.assign(q, { image: `img/q/q${id}.png`, imageAlt: DISCOVER_PICTURES[id] });
+      questions.push(q);
+    }
+  }
+  if (questions.length !== 120 || questions.some((q, i) => q.id !== i + 1)) throw new Error('discover: expected questions 1–120 in order');
+  if (questions.filter((q) => q.dim === 'aptitude').some((q) => q.correct < 0)) throw new Error('discover: bad answer key');
+  return {
+    key: 'discover', kind: 'riasec', title: 'Career Discovery Assessment', audience: 'All boards · all classes',
+    sections, questions, scales: DISCOVER_SCALES, reverse: DISCOVER_REVERSE,
+    aptAreas: DISCOVER_SCALES.aptitude.map((s) => ({ key: s.key, name: s.name, about: s.about, max: s.to - s.from + 1 })),
+  };
+}
+
+// state, cbse, intl and senior stay so that results submitted on them still open; new tests use 'discover'.
 const QUESTIONNAIRES = {
   state: build('state', STATE, { ...CLASS10_OPTS, title: 'State Board Assessment', audience: 'State Board · up to Class 10' }),
   cbse: build('cbse', CBSE, { ...CLASS10_OPTS, title: 'CBSE Assessment', audience: 'CBSE · up to Class 10',
@@ -621,12 +818,12 @@ const QUESTIONNAIRES = {
     aptNames: { numerical: 'Numerical & data interpretation', verbal: 'Verbal & critical reasoning', logical: 'Logical & deductive reasoning', applied: 'Analytical & applied reasoning' },
     scoring: SENIOR_SCORING,
   }),
+  discover: buildDiscover(),
 };
 
-// Classes 11–12 use the Grade 11 & 12 questionnaire whatever the board.
-function questionnaireKeyFor(board, grade) {
-  if (['11', '12'].includes(String(grade))) return 'senior';
-  return BOARDS[board] ? board : 'state';
+// Every new test uses the Career Discovery Assessment, whatever the board and class.
+function questionnaireKeyFor() {
+  return 'discover';
 }
 
 function publicQuestionnaire(key) {
@@ -634,7 +831,7 @@ function publicQuestionnaire(key) {
   return {
     key: q.key, title: q.title, audience: q.audience,
     sections: q.sections,
-    questions: q.questions.map(({ correct, area, label, ...rest }) => rest),
+    questions: q.questions.map(({ correct, area, label, reverse, scaleKey, ...rest }) => rest),
   };
 }
 

@@ -60,7 +60,9 @@
   function renderStats() {
     const done = all.filter((s) => s.status === 'submitted');
     const prog = all.filter((s) => s.status === 'in_progress').length;
-    const avg = done.length ? (done.reduce((t, s) => t + s.total, 0) / done.length).toFixed(1) : '—';
+    // only the older questionnaires have a score out of 100; the Career Discovery Assessment has none
+    const scored = done.filter((s) => s.total != null);
+    const avg = scored.length ? (scored.reduce((t, s) => t + s.total, 0) / scored.length).toFixed(1) : '—';
     const toVerify = all.filter((s) => s.payment === 'pending').length;
     const paid = all.filter((s) => s.payment === 'paid').length;
     const viaSchool = all.filter((s) => s.source === 'school').length;
@@ -71,7 +73,7 @@
       ['Registered', all.length, `${viaSchool} through schools · ${all.length - viaSchool} individual`],
       ['Completed', done.length, all.length ? Math.round(done.length / all.length * 100) + '% of registered' : ''],
       ['Writing now', prog, 'In progress'],
-      ['Average score', avg, 'out of 100'],
+      ['Average score', avg, !scored.length && done.length ? 'The new test has no overall score' : scored.length < done.length ? `out of 100 · ${scored.length} older test${scored.length === 1 ? '' : 's'} only` : 'out of 100'],
       ['Payments to verify', toVerify, `${paid} paid online`],
     ].map(([k, v, s], i) => `<div class="card stat ${i === 4 && toVerify ? 'stat-alert' : ''}" ${i === 4 ? 'data-goto="payments" role="button" tabindex="0"' : ''}><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
     const go = $('[data-goto]', $('#stats')); if (go) go.onclick = () => showTab('payments');

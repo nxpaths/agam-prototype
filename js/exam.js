@@ -34,7 +34,8 @@
 
   // ---------- rendering ----------
   const idxOf = (id) => Q.findIndex((q) => String(q.id) === String(id));
-  const label = (q) => (typeof q.id === 'number' ? `Question ${q.id} of 100` : `${q.dim === 'info' ? 'Student information' : 'Reflection'} · ${q.id}${q.optional ? ' · optional' : ''}`);
+  const NUMBERED = Q.filter((q) => typeof q.id === 'number').length;
+  const label = (q) => (typeof q.id === 'number' ? `Question ${q.id} of ${NUMBERED}` : `${q.dim === 'info' ? 'Student information' : 'Reflection'} · ${q.id}${q.optional ? ' · optional' : ''}`);
 
   function renderQuestion() {
     const q = Q[cur], d = secOf[q.dim];
@@ -60,8 +61,10 @@
     }
     $('#qCard').innerHTML = `
       <div class="q-section"><span class="dot"></span>Section ${d.n} of ${data.sections.length} · ${esc(d.name)}</div>
+      ${d.intro ? `<div class="q-intro">${esc(d.intro)}</div>` : ''}
       <div class="q-num">${label(q)}</div>
       <div class="q-text">${esc(q.text)}</div>
+      ${q.image ? `<figure class="q-figure"><img src="${esc(q.image)}" alt="${esc(q.imageAlt || '')}"></figure>` : ''}
       ${body}
       <div class="q-nav">
         <button class="btn btn-outline" id="prev" ${cur === 0 ? 'disabled' : ''}>← Previous</button>

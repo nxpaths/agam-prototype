@@ -17,6 +17,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 
 function score(qnKey, answers) {
   const qn = QUESTIONNAIRES[qnKey];
+  if (qn.kind === 'riasec') return scoreDiscover(qnKey, qn, answers);
   const cfg = qn.scoring;
   const has = (id) => answers[id] !== undefined && answers[id] !== null;
   const rating = (id) => (has(id) ? Number(answers[id]) + 1 : 0); // 1..5, 0 if unanswered
@@ -96,7 +97,110 @@ function score(qnKey, answers) {
   };
 }
 
-module.exports = { score, BANDS };
+// ---------------------------------------------------------------- Career Discovery Assessment (questionnaire 'discover')
+// Follows §3–4 of Assessor_Manual_and_Answer_Key.docx and the Scoring_and_Reliability_Workbook:
+// ratings 1–5, reverse items = 6 − rating; interest area = sum of its 10 items (10–50), top three reported, within 3 points = tied;
+// personality and attitude = average item score (1–5) with the manual's wording; aptitude = 1 mark per correct answer, raw only.
+// A scale is not interpreted if more than 10% of its items are blank; otherwise a blank takes the student's average on that scale.
+const WORDING = [
+  { upTo: 2.4, label: 'Shows less of this at present', tone: 'explore' },
+  { upTo: 3.5, label: 'Shows a moderate or mixed pattern', tone: 'developing' },
+  { upTo: 5, label: 'Shows this often', tone: 'strong' },
+];
+const TIE_POINTS = 3;
+
+function scoreDiscover(qnKey, qn, answers) {
+  const has = (id) => answers[id] !== undefined && answers[id] !== null && answers[id] !== '';
+  const byId = Object.fromEntries(qn.questions.map((q) => [q.id, q]));
+  const ids = (s) => Array.from({ length: s.to - s.from + 1 }, (_, i) => s.from + i);
+  const rating = (id) => { const v = Number(answers[id]) + 1; return byId[id].reverse ? 6 - v : v; };
+  const r2 = (n) => Math.round(n * 100) / 100;
+
+  // average of the answered items; null when more than 10% are blank
+  const scale = (s) => {
+    const all = ids(s), got = all.filter(has);
+    const blank = all.length - got.length;
+    const mean = got.length ? got.reduce((t, id) => t + rating(id), 0) / got.length : null;
+    return { items: all.length, blank, mean: blank > all.length * 0.1 ? null : mean };
+  };
+
+  const interestAreas = qn.scales.interests.map((s, order) => {
+    const x = scale(s);
+    const sc = x.mean === null ? null : r1(x.mean * x.items);
+    return { key: s.key, name: s.name, enjoys: s.enjoys, careers: s.pathways, pathways: s.pathways, score: sc, max: 5 * x.items, min: x.items,
+      pct: sc === null ? null : Math.round(((sc - x.items) / (4 * x.items)) * 100), blank: x.blank, order };
+  }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.order - b.order);
+  const ranked = interestAreas.filter((a) => a.score !== null);
+  const topInterests = ranked.slice(0, 3);
+  // areas level with the third (within 3 points) are reported as tied with it
+  const cut = topInterests.length === 3 ? topInterests[2].score - TIE_POINTS : Infinity;
+  const tiedWithTop = ranked.slice(3).filter((a) => a.score >= cut).map((a) => a.name);
+  ranked.forEach((a, i) => { a.tiedWithNext = i + 1 < ranked.length && a.score - ranked[i + 1].score <= TIE_POINTS; });
+
+  const meanScale = (s) => {
+    const x = scale(s);
+    const mean = x.mean === null ? null : r1(x.mean);
+    const w = mean === null ? null : WORDING.find((b) => mean <= b.upTo);
+    return { key: s.key, name: s.name, about: s.about, mean, max: 5, pct: mean === null ? null : Math.round(((mean - 1) / 4) * 100),
+      wording: w ? w.label : 'Not interpreted: too many questions left blank', tone: w ? w.tone : 'explore', blank: x.blank };
+  };
+  const personality = qn.scales.personality.map(meanScale);
+  const attitude = qn.scales.attitude.map(meanScale);
+
+  // a blank aptitude answer counts as wrong
+  const aptitudeAreas = qn.aptAreas.map((ar) => {
+    const got = qn.questions.filter((q) => q.area === ar.key && has(q.id) && Number(answers[q.id]) === q.correct).length;
+    return { ...ar, score: got, pct: Math.round((got / ar.max) * 100) };
+  });
+  const aptitude = { score: aptitudeAreas.reduce((t, a) => t + a.score, 0), max: aptitudeAreas.reduce((t, a) => t + a.max, 0) };
+
+  const rated = qn.questions.filter((q) => q.dim !== 'aptitude');
+  const unanswered = qn.questions.filter((q) => !has(q.id)).length;
+  const ticks = rated.filter((q) => has(q.id)).map((q) => Number(answers[q.id]));
+  const sameBox = ticks.length === rated.length && new Set(ticks).size === 1;
+  const notInterpreted = [...interestAreas.filter((a) => a.score === null), ...[...personality, ...attitude].filter((s) => s.mean === null)].map((s) => s.name);
+
+  const notes = [];
+  if (sameBox) notes.push('The same box was ticked for every question in Parts 1 to 3. Check with the student before using these results.');
+  if (notInterpreted.length) notes.push(`Not interpreted because more than 10% of the questions were left blank: ${notInterpreted.join(', ')}.`);
+  notes.push('Aptitude scores are raw marks until norms are built from your own students. The Numerical section has only 4 questions, too few for strong decisions about one student.');
+  notes.push('This is the pilot version. Its reliability, validity and norms have not yet been established.');
+
+  return {
+    questionnaire: qnKey, kind: 'riasec', title: qn.title, total: null, maxTotal: null,
+    interestAreas, topInterests, tiedWithTop, personality, attitude, aptitudeAreas, aptitude,
+    recommendedStreams: topInterests.slice(0, 2).map((a) => a.name), topKey: topInterests[0] ? topInterests[0].name : null,
+    sameBox, notes, nextSteps: notes, unanswered,
+  };
+}
+
+// ---------------------------------------------------------------- admin CSV export (server.js and the prototype)
+// Score columns for both kinds of result; a column that does not apply stays blank.
+const CSV_SCORE_HEAD = ['Total /100', 'Interests', 'Personality', 'Attitude', 'Aptitude', 'Values', 'Numerical', 'Verbal', 'Logical', 'Applied', 'Stream 1', 'Stream 2', 'Top interests',
+  ...QUESTIONNAIRES.discover.scales.interests.map((s) => `${s.name} /50`), ...[...QUESTIONNAIRES.discover.scales.personality, ...QUESTIONNAIRES.discover.scales.attitude].map((s) => `${s.name} /5`), 'Aptitude /21'];
+function csvScoreCells(r) {
+  if (!r) return CSV_SCORE_HEAD.map(() => '');
+  const d = Object.fromEntries((r.dimensions || []).map((x) => [x.key, `${x.score}/${x.max}`]));
+  const ap = Object.fromEntries(r.aptitudeAreas.map((x) => [x.key, `${x.score}/${x.max}`]));
+  const old = [r.total, d.interests, d.personality, d.attitude, d.aptitude, d.values, ap.numerical, ap.verbal, ap.logical, ap.applied,
+    r.recommendedStreams[0], r.recommendedStreams[1], r.topInterests.map((t) => t.name).join('; ')];
+  if (r.kind !== 'riasec') return [...old, ...CSV_SCORE_HEAD.slice(old.length).map(() => '')];
+  const ia = Object.fromEntries(r.interestAreas.map((x) => [x.key, x.score]));
+  return [...old, ...QUESTIONNAIRES.discover.scales.interests.map((s) => ia[s.key]), ...[...r.personality, ...r.attitude].map((s) => s.mean), r.aptitude.score];
+}
+// Answers Q1–Q120 as ticked: 1–5 for rating questions of the Career Discovery Assessment (what the Excel workbook takes), A–E otherwise.
+const CSV_ANSWER_HEAD = Array.from({ length: 120 }, (_, i) => 'Q' + (i + 1));
+function csvAnswerCells(qnKey, ans) {
+  const qn = QUESTIONNAIRES[qnKey];
+  const byId = Object.fromEntries(qn.questions.map((q) => [q.id, q]));
+  return CSV_ANSWER_HEAD.map((_, i) => {
+    const q = byId[i + 1], v = ans ? ans[i + 1] : null;
+    if (!q || v == null) return '';
+    return qn.kind === 'riasec' && q.dim !== 'aptitude' ? Number(v) + 1 : 'ABCDE'[v];
+  });
+}
+
+module.exports = { score, BANDS, WORDING, CSV_SCORE_HEAD, csvScoreCells, CSV_ANSWER_HEAD, csvAnswerCells };
 
 window.NxpathScoring = module.exports;
 })();

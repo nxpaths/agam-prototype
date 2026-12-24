@@ -20,7 +20,6 @@
   const today = new Date().toISOString().slice(0, 10);
   f.dob.max = today; f.dob.min = '1995-01-01';
   f.mobile.addEventListener('input', () => { f.mobile.value = f.mobile.value.replace(/\D/g, '').slice(0, 10); });
-  f.grade.addEventListener('change', () => $('#seniorNote').classList.toggle('hidden', !['11', '12'].includes(f.grade.value)));
   $('.pw-toggle', f).onclick = (e) => { const show = f.password.type === 'password'; f.password.type = f.password2.type = show ? 'text' : 'password'; e.currentTarget.textContent = show ? 'Hide' : 'Show'; };
   f.addEventListener('input', (e) => e.target.classList.remove('invalid'));
 

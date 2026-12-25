@@ -386,13 +386,23 @@ function renderDiscoverReport(r, opts = {}) {
   const coverRow = (k, v) => (v ? `<div><span>${k}</span><b>${esc(v)}</b></div>` : '');
   const cover = `
     <section class="rx-cover">
-      <div class="rx-cover-logo"><img src="img/email-logo.png" alt="Nxpath" width="150" height="48"></div>
-      <div class="rx-cover-title"><small>Nxpath Career Navigator</small><h1>Career Discovery Report</h1><p>Discover Your Potential. Define Your Direction.</p></div>
-      <div class="rx-cover-art">${RIASEC_ORDER.map((k, i) => `<div class="rx-cover-hex h${i}"><img src="img/riasec/${k}.png" alt=""><span>${esc(RIASEC[k].types)}</span></div>`).join('')}
-        <div class="rx-cover-core"><b>${top.length ? esc(RIASEC[top[0].key].type) : ''}</b><span>your leading type</span></div></div>
-      <div class="rx-cover-card">
-        <h2>${esc(opts.fullName || firstName || 'Student')}</h2>
-        ${coverRow('User ID', st.id)}${coverRow('Class', [st.grade, st.board].filter(Boolean).join(', '))}${coverRow('School', st.school)}${coverRow('Assessment taken', st.date)}
+      <aside class="rx-cover-side">
+        <svg class="rx-cover-mark" viewBox="0 0 120 104" aria-hidden="true">${[0, 1, 2].map((n) => { const s = 52 - n * 15; return `<polygon points="${[0, 1, 2, 3, 4, 5].map((v) => { const a = Math.PI / 3 * v - Math.PI / 2; return `${(60 + s * Math.cos(a)).toFixed(1)},${(52 + s * Math.sin(a)).toFixed(1)}`; }).join(' ')}" fill="none" stroke="rgba(255,255,255,${0.35 - n * 0.08})" stroke-width="2"/>`; }).join('')}</svg>
+        <div class="rx-cover-who"><small>Prepared for</small><h2>${esc(opts.fullName || firstName || 'Student')}</h2>
+          ${coverRow('User ID', st.id)}${coverRow('Class', [st.grade, st.board].filter(Boolean).join(', '))}${coverRow('School', st.school)}${coverRow('Assessment taken', st.date)}
+        </div>
+      </aside>
+      <div class="rx-cover-main">
+        <img class="rx-cover-logo" src="img/email-logo.png" alt="Nxpath" width="150" height="48">
+        <div class="rx-cover-title"><small>Nxpath Career Navigator</small><h1>Career Discovery Report</h1><p>Discover Your Potential. Define Your Direction.</p></div>
+        <div class="rx-cover-grid">${RIASEC_ORDER.map((k) => `<div class="rx-cover-type${top.length && top[0].key === k ? ' is-lead' : top.some((a) => a.key === k) ? ' top' : ''}"><img src="img/riasec/${k}.png" alt=""><b>${esc(RIASEC[k].types)}</b><span>${esc(k[0].toUpperCase() + k.slice(1))}</span></div>`).join('')}</div>
+        ${top.length ? `<div class="score-hero solo rx-cover-hero"><div>
+          <div class="small" style="opacity:.75;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Career Discovery Scorecard</div>
+          <h2>${firstName ? esc(firstName) + ', your' : 'Your'} three leading interest types</h2>
+          <p>From what you enjoy most. Use them to explore pathways with your parents, teachers and counsellor.</p>
+          <div class="stream-pills">${top.map((a, i) => `<span class="stream-pill ${i === 0 ? 'top' : ''}">${i === 0 ? '★ ' : ''}${esc(RIASEC[a.key].type)} (${esc(a.name)})</span>`).join('')}</div>
+        </div></div>` : ''}
+        <p class="rx-cover-foot">A personal report for the student and family · www.nxpath.in</p>
       </div>
     </section>`;
 

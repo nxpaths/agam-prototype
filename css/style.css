@@ -462,27 +462,36 @@ table.data.resp-table td { white-space: normal; vertical-align: top; }
   .page, .container { padding: 0 !important; margin: 0 !important; max-width: none !important; }
 
   /* cover page: a full A4 sheet */
-  .rx-cover { page: cover; display: block; position: relative; height: 264mm; border-radius: 22px; overflow: hidden; break-after: page; color: #fff;
-    background: radial-gradient(circle at 85% 12%, rgba(255,255,255,.18), transparent 40%), linear-gradient(160deg, #0b5f73 0%, #0e7490 38%, #14a3a0 75%, #43b98a 100%); }
-  .rx-cover-logo { position: absolute; top: 14mm; left: 14mm; background: #fff; border-radius: 14px; padding: 8px 14px; }
-  .rx-cover-logo img { display: block; width: 130px; height: auto; }
-  .rx-cover-title { position: absolute; top: 40mm; left: 14mm; right: 14mm; }
-  .rx-cover-title small { font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .8; font-size: .8rem; }
-  .rx-cover-title h1 { margin: 6px 0 8px; font-size: 3.1rem; line-height: 1.05; font-weight: 800; color: #fff; }
-  .rx-cover-title p { margin: 0; font-size: 1.15rem; font-weight: 700; color: #ffe08a; }
-  .rx-cover-art { position: absolute; top: 92mm; left: 50%; width: 120mm; height: 104mm; margin-left: -60mm; }
-  .rx-cover-hex { position: absolute; width: 34mm; text-align: center; transform: translate(-50%, -50%); }
-  .rx-cover-hex img { width: 17mm; height: 17mm; display: block; margin: 0 auto 4px; border-radius: 10px; background: #fff; padding: 2mm; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
-  .rx-cover-hex span { font-size: .78rem; font-weight: 700; }
-  .rx-cover-hex.h0 { left: 50%; top: 9%; } .rx-cover-hex.h1 { left: 90%; top: 30%; } .rx-cover-hex.h2 { left: 90%; top: 72%; }
-  .rx-cover-hex.h3 { left: 50%; top: 93%; } .rx-cover-hex.h4 { left: 10%; top: 72%; } .rx-cover-hex.h5 { left: 10%; top: 30%; }
-  .rx-cover-core { position: absolute; left: 50%; top: 51%; transform: translate(-50%, -50%); width: 40mm; height: 40mm; border-radius: 50%; border: 2px dashed rgba(255,255,255,.6);
-    display: grid; place-content: center; text-align: center; background: rgba(255,255,255,.12); }
-  .rx-cover-core b { font-size: 1.1rem; } .rx-cover-core span { font-size: .72rem; opacity: .85; }
-  .rx-cover-card { position: absolute; right: 12mm; bottom: 12mm; width: 100mm; background: #fff; color: var(--ink); border-radius: 18px; padding: 16px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
-  .rx-cover-card h2 { margin: 0 0 8px; font-size: 1.35rem; color: #0b5f73; }
-  .rx-cover-card div { display: flex; gap: 10px; font-size: .86rem; padding: 3px 0; border-top: 1px solid var(--line); }
-  .rx-cover-card span { width: 34mm; flex: none; color: var(--ink-3); }
+  /* Cover: white page, dark-teal side column with the student's details, title and the six interest types on the right. */
+  .rx-cover { page: cover; display: grid; grid-template-columns: 64mm 1fr; height: 264mm; break-after: page; color: var(--ink); background: #fff; border: 1px solid #dbe7ea; border-radius: 6px; overflow: hidden; }
+  .rx-cover-side { background: linear-gradient(180deg, #0b5f73, #0a4b5b); color: #fff; padding: 14mm 9mm 12mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .rx-cover-mark { width: 40mm; height: auto; }
+  .rx-cover-who small { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9fe3e0; }
+  .rx-cover-who h2 { margin: 4px 0 14px; font-size: 1.6rem; line-height: 1.15; color: #fff; }
+  .rx-cover-who div { padding: 7px 0; border-top: 1px solid rgba(255,255,255,.18); font-size: .84rem; }
+  .rx-cover-who span { display: block; font-size: .7rem; color: #9fe3e0; margin-bottom: 1px; }
+  .rx-cover-who b { font-weight: 600; }
+  .rx-cover-main { position: relative; padding: 16mm 12mm 12mm 13mm; display: flex; flex-direction: column; }
+  .rx-cover-logo { width: 46mm; height: auto; }
+  .rx-cover-title { margin-top: 18mm; padding-left: 5mm; border-left: 4px solid #14a3a0; }
+  .rx-cover-title small { font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #0e7490; font-size: .78rem; }
+  .rx-cover-title h1 { margin: 8px 0 10px; font-size: 2.9rem; line-height: 1.05; font-weight: 800; color: #16353d; }
+  .rx-cover-title p { margin: 0; font-size: 1.05rem; font-weight: 600; color: #0e7490; }
+  .rx-cover-grid { margin-top: 14mm; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 38mm; gap: 5mm; }
+  .rx-cover-type { border: 1px solid #dbe7ea; border-radius: 12px; padding: 5mm 3mm 4mm; text-align: center; background: #f7fbfb; box-sizing: border-box; height: 38mm; }
+  .rx-cover-type img { width: 13mm; height: 13mm; display: block; margin: 0 auto 3mm; }
+  .rx-cover-type b { display: block; font-size: .86rem; color: #16353d; }
+  .rx-cover-type span { display: block; font-size: .72rem; color: var(--ink-3); }
+  .rx-cover-type.is-lead { border: 2px solid #14a3a0; background: #e6f6f4; }
+  .rx-cover-type.top { border: 2px solid #9fd8d2; background: #f0faf8; }
+  /* The "three leading interest types" banner sits on the cover; in the student's PDF it is not repeated on page 2. */
+  .rx-cover .rx-cover-hero { margin: 8mm 0 0; padding: 7mm 6mm; border-radius: 14px; text-align: center; }
+  .rx-cover-hero h2 { font-size: 1.25rem; margin: 2px 0 4px; }
+  .rx-cover-hero p { font-size: .8rem; margin-bottom: 10px; }
+  .rx-cover-hero .stream-pills { justify-content: center; }
+  .rx-cover-hero .stream-pill { font-size: .74rem; padding: 6px 11px; }
+  body:not(.print-full) .rx > .score-hero { display: none; }
+  .rx-cover-foot { margin: auto 0 0; padding-top: 4mm; border-top: 1px solid #dbe7ea; font-size: .74rem; color: var(--ink-3); }
 
   /* one topic per page, like a printed booklet */
   .rx { display: block; }

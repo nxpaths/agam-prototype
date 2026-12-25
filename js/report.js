@@ -485,9 +485,10 @@ function renderDiscoverReport(r, opts = {}) {
       <div class="section-title"><h3><span class="rx-num">3</span>Personality and work habits</h3><span class="muted small">Average 1–5</span></div>
       <div class="dials">${[...r.personality, ...r.attitude].map(dial).join('')}</div>
       <p class="small muted">Dial zones: grey means shown less at present, amber means a moderate or mixed pattern, and green means shown often. These are not good or bad scores.</p>
-      <table class="rx-table rx-traits"><thead><tr><th>Trait</th><th>What your score suggests</th><th>Try this</th></tr></thead><tbody>
+      <table class="rx-table rx-traits"><thead><tr><th>Trait</th><th>Score</th><th>What your score suggests</th><th>Try this</th></tr></thead><tbody>
         ${[...r.personality, ...r.attitude].map((t) => { const b = band(t.mean); return `<tr>
-          <td><b>${esc(TRAITS[t.key].short)} ${fmt1(t.mean)}</b><br><span class="fit-chip fit-${b === 2 ? 'strong' : b === 1 ? 'some' : 'less'}">${b < 0 ? 'Not interpreted' : bandWord[b]}</span></td>
+          <td class="rx-trait-name"><b>${esc(TRAITS[t.key].short)}</b></td>
+          <td class="rx-trait-score"><b>${fmt1(t.mean)} / 5</b><div><span class="fit-chip fit-${b === 2 ? 'strong' : b === 1 ? 'some' : 'less'}">${b < 0 ? 'Not interpreted' : bandWord[b]}</span></div></td>
           <td>${b < 0 ? 'Too many questions were left blank to read this scale.' : esc(TRAITS[t.key].says[b][0])}</td><td>${b < 0 ? '—' : esc(TRAITS[t.key].says[b][1])}</td></tr>`; }).join('')}
       </tbody></table>
       <h4 class="rx-h4">How you may like to learn</h4>

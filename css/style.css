@@ -514,11 +514,16 @@ table.data.resp-table td { white-space: normal; vertical-align: top; }
 .rx-table td, .profile-row span { overflow-wrap: anywhere; }
 .rx-table td:first-child { overflow-wrap: normal; min-width: 7.5em; } /* trait and field names never break mid-word */
 .fit-chip { white-space: nowrap; }
+.rx-trait-name { white-space: nowrap; }
+.rx-trait-score { white-space: nowrap; width: 1%; } /* every score sits in one column, label underneath */
+.rx-trait-score b { display: block; margin-bottom: 4px; }
 @media (max-width: 640px) { /* phones: "Try this" sits under "What your score suggests" */
   .rx-traits thead { display: none; }
-  .rx-traits tr { display: grid; grid-template-columns: 7.5em 1fr; border-bottom: 1px solid var(--line); }
-  .rx-traits td { border: 0; }
-  .rx-traits td:first-child { grid-row: span 2; }
-  .rx-traits td:nth-child(3) { padding-top: 0; }
-  .rx-traits td:nth-child(3)::before { content: "Try this: "; font-weight: 700; color: var(--brand); }
+  .rx-traits tr { display: grid; grid-template-columns: 8.5em 1fr; border-bottom: 1px solid var(--line); }
+  .rx-traits td { border: 0; width: auto; }
+  .rx-traits td:nth-child(1) { grid-area: 1 / 1; padding-bottom: 0; }
+  .rx-traits td:nth-child(2) { grid-area: 2 / 1; }
+  .rx-traits td:nth-child(3) { grid-area: 1 / 2; padding-bottom: 0; }
+  .rx-traits td:nth-child(4) { grid-area: 2 / 2; }
+  .rx-traits td:nth-child(4)::before { content: "Try this: "; font-weight: 700; color: var(--brand); }
 }

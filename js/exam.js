@@ -24,8 +24,15 @@
   const isAnswered = (q) => { const v = answers[q.id]; return v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length); };
   const REQUIRED = Q.filter((q) => !q.optional);
   const KEYS = 'ABCDEFGHIJKLMNO';
-  const firstUnanswered = Q.findIndex((q) => !q.optional && !isAnswered(q));
-  let cur = firstUnanswered === -1 ? 0 : firstUnanswered;
+  // Timed part (Career Discovery Assessment: question 100 to the end, 15 minutes). It opens only when every question before it
+  // is answered, and once it starts the earlier questions are locked; the server keeps the clock.
+  const TIMED = data.timed || null;
+  const isTimed = (q) => !!TIMED && typeof q.id === 'number' && q.id >= TIMED.from;
+  let timedStarted = !!att.timedStartedAt;
+  const canVisit = (i) => !TIMED || (timedStarted ? isTimed(Q[i]) : !isTimed(Q[i]));
+  const firstTimedIdx = TIMED ? Q.findIndex(isTimed) : -1;
+  const firstUnanswered = Q.findIndex((q, i) => !q.optional && !isAnswered(q) && canVisit(i));
+  let cur = firstUnanswered !== -1 ? firstUnanswered : TIMED ? (timedStarted ? firstTimedIdx : firstTimedIdx - 1) : 0;
   let violations = att.violations || 0;
   const maxV = att.maxViolations || 3;
   let started = false, submitting = false, dirty = false, lastViolation = 0, ignoreBlurUntil = 0;
@@ -67,8 +74,9 @@
       ${q.image ? `<figure class="q-figure"><img src="${esc(q.image)}" alt="${esc(q.imageAlt || '')}"></figure>` : ''}
       ${body}
       <div class="q-nav">
-        <button class="btn btn-outline" id="prev" ${cur === 0 ? 'disabled' : ''}>← Previous</button>
-        ${cur === Q.length - 1 ? '<button class="btn btn-accent" id="finish">Review & submit</button>' : '<button class="btn btn-primary" id="next">Next →</button>'}
+        <button class="btn btn-outline" id="prev" ${cur === 0 || !canVisit(cur - 1) ? 'disabled' : ''}>← Previous</button>
+        ${cur === Q.length - 1 ? '<button class="btn btn-accent" id="finish">Review & submit</button>'
+          : !canVisit(cur + 1) && !timedStarted ? '<button class="btn btn-accent" id="next">Review & go to Part 4 →</button>' : '<button class="btn btn-primary" id="next">Next →</button>'}
       </div>
       ${q.type === 'single' ? `<div class="kbd-hint hide-sm">Tip: press ${likert ? '1–5' : 'A–' + KEYS[q.options.length - 1]} to answer · ← → to move</div>` : ''}`;
     if (q.type === 'text') {
@@ -93,7 +101,8 @@
       const qs = Q.filter((q) => q.dim === d.key);
       const n = qs.filter(isAnswered).length;
       return `<div class="palette-sec"><span>${esc(d.short)}</span><span>${n}/${qs.length}</span></div>
-        <div class="palette">${qs.map((q) => `<button class="pq ${typeof q.id === 'number' ? '' : 'x'} ${isAnswered(q) ? 'done' : ''} ${Q[cur].id === q.id ? 'cur' : ''}" data-q="${q.id}">${q.id}</button>`).join('')}</div>`;
+        ${TIMED && firstTimedIdx >= 0 && d.key === Q[firstTimedIdx].dim ? `<div class="palette-note">${timedStarted ? '⏱ Timed part in progress' : `🔒 Opens after questions 1–${TIMED.from - 1} · ${TIMED.minutes} min timer`}</div>` : ''}
+        <div class="palette">${qs.map((q) => `<button class="pq ${typeof q.id === 'number' ? '' : 'x'} ${isAnswered(q) ? 'done' : ''} ${Q[cur].id === q.id ? 'cur' : ''} ${canVisit(Q.indexOf(q)) ? '' : 'locked'}" data-q="${q.id}">${q.id}</button>`).join('')}</div>`;
     }).join('') + `<div class="legend"><span><i style="background:#c6f0f6"></i>Answered</span><span><i style="background:var(--surface-2)"></i>Not yet</span></div>`;
     $$('.pq').forEach((b) => b.onclick = () => go(idxOf(b.dataset.q)));
   }
@@ -132,6 +141,11 @@
   function go(i) {
     clearTimeout(advanceTimer);
     if (i < 0 || i >= Q.length) return;
+    if (!canVisit(i)) {
+      if (!timedStarted) openTimedGate();
+      else toast(`Questions 1–${TIMED.from - 1} are locked now that Part 4 has started.`);
+      return;
+    }
     cur = i; renderQuestion();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -155,7 +169,56 @@
   setInterval(save, 4000);
 
   // ---------- submit ----------
+  // ---------- the timed part ----------
+  const answerText = (q) => {
+    const v = answers[q.id];
+    if (q.type === 'text') return String(v);
+    return Array.isArray(v) ? v.map((i) => q.options[i]).join(', ') : q.options[v];
+  };
+  function showMissing(missing, msg) {
+    const m = modal(`
+      <div class="modal-icon" style="background:var(--warn-soft);color:var(--warn)">!</div>
+      <h2>${missing.length} question${missing.length > 1 ? 's' : ''} not answered</h2>
+      <p class="muted">${msg}</p>
+      <div class="palette" style="margin-bottom:20px">${missing.map((q) => `<button class="pq ${typeof q.id === 'number' ? '' : 'x'}" data-q="${q.id}" style="background:var(--warn-soft);color:var(--warn)">${q.id}</button>`).join('')}</div>
+      <button class="btn btn-primary btn-block" id="gotoFirst">Go to question ${missing[0].id}</button>`);
+    $$('[data-q]', m.el).forEach((b) => b.onclick = () => { m.close(); go(idxOf(b.dataset.q)); });
+    $('#gotoFirst', m.el).onclick = () => { m.close(); go(idxOf(missing[0].id)); };
+  }
+  function openTimedGate() {
+    if (!TIMED || timedStarted) return;
+    const before = Q.filter((q) => !isTimed(q));
+    const missing = before.filter((q) => !q.optional && !isAnswered(q));
+    if (missing.length) { showMissing(missing, `Please answer every question up to ${TIMED.from - 1} before Part 4.`); return; }
+    const last = Q[Q.length - 1].id;
+    const m = modal(`
+      <div class="modal-icon" style="background:var(--warn-soft);color:var(--warn)">⏱</div>
+      <h2>Review your answers before Part 4</h2>
+      <p>Questions ${TIMED.from} to ${last} have a <b>timer of ${TIMED.minutes} minutes</b>. When the time is up, <b>your test is submitted automatically</b>.</p>
+      <p class="muted">Once Part 4 starts you <b>cannot go back</b> to questions 1–${TIMED.from - 1}. Check your answers below now. Tap a question to change it.</p>
+      <div class="review-list">${before.map((q) => `<button type="button" class="review-row" data-q="${q.id}"><span class="rn">${q.id}</span><span class="rt">${esc(q.text)}</span><b>${esc(answerText(q) ?? '—')}</b></button>`).join('')}</div>
+      <div class="grid-2" style="gap:10px;margin-top:16px"><button class="btn btn-outline" data-close>Keep reviewing</button><button class="btn btn-accent" id="startTimed">Start Part 4 · ${TIMED.minutes} min</button></div>`, { wide: true });
+    $$('[data-q]', m.el).forEach((b) => b.onclick = () => { m.close(); go(idxOf(b.dataset.q)); });
+    $('#startTimed', m.el).onclick = async (e) => {
+      const btn = e.currentTarget;
+      busy(btn, true, 'Starting…');
+      try {
+        const r = await api('/api/exam/start-timed', { answers });
+        att = r.attempt; timedStarted = true; dirty = false;
+        m.close();
+        startTimer();
+        go(firstTimedIdx);
+        toast(`Part 4 has started. You have ${TIMED.minutes} minutes.`, 'ok');
+      } catch (err) {
+        busy(btn, false);
+        if (err.status === 401) { location.href = 'login.html'; return; }
+        toast(err.message || 'Could not start Part 4. Check your internet and try again.', 'bad');
+      }
+    };
+  }
+
   function confirmSubmit() {
+    if (TIMED && !timedStarted) { openTimedGate(); return; }
     const missing = REQUIRED.filter((q) => !isAnswered(q));
     if (missing.length) {
       const m = modal(`
@@ -281,7 +344,10 @@
   });
 
   // ---------- timer ----------
-  if (att.deadline) {
+  let timerOn = false;
+  function startTimer() {
+    if (!att.deadline || timerOn) return;
+    timerOn = true;
     const t = $('#timer'); t.classList.remove('hidden');
     const tick = () => {
       const left = att.deadline - (Date.now() + clockSkew);
@@ -293,11 +359,12 @@
     };
     tick();
   }
+  startTimer();
 
   // ---------- start ----------
   renderQuestion();
   updateBanner();
   const answered = Q.filter(isAnswered).length;
   showGate(answered ? 'Welcome back!' : `All the best, ${esc(me.profile.name.split(' ')[0])}!`,
-    `${answered ? `Your ${answered} saved answers are restored. ` : ''}The assessment will open in full screen. <b>Do not switch tabs, windows or apps</b> — after ${maxV} warnings your test is submitted automatically.`, false);
+    `${answered ? `Your ${answered} saved answers are restored. ` : ''}${timedStarted ? '<b>Part 4 is timed and its clock is still running.</b> ' : ''}The assessment will open in full screen. <b>Do not switch tabs, windows or apps</b> — after ${maxV} warnings your test is submitted automatically.`, false);
 })();

@@ -786,7 +786,7 @@ function buildDiscover() {
     { key: 'interests', name: 'Part 1: What do you enjoy?', short: 'Part 1 · Enjoy', scored: true, intro: 'How much would you enjoy each activity? You can answer even if you have not tried it yet.' },
     { key: 'personality', name: 'Part 2: What are you like?', short: 'Part 2 · Like', scored: true, intro: 'Think about how you usually are.' },
     { key: 'attitude', name: 'Part 3: How do you work?', short: 'Part 3 · Work', scored: true, intro: 'Think about your school work and daily duties.' },
-    { key: 'aptitude', name: 'Part 4: Think and solve', short: 'Part 4 · Solve', scored: true, intro: 'Choose one answer for each question. You may use rough paper. No calculator.' },
+    { key: 'aptitude', name: 'Part 4: Think and solve', short: 'Part 4 · Solve', scored: true, intro: 'Timed: 15 minutes, then your test is submitted automatically. Choose one answer for each question. You may use rough paper. No calculator.' },
   ];
   const scaleOf = { interests: 'enjoy', personality: 'likeme', attitude: 'likeme' };
   const questions = [];
@@ -809,6 +809,8 @@ function buildDiscover() {
   if (questions.filter((q) => q.dim === 'aptitude').some((q) => q.correct < 0)) throw new Error('discover: bad answer key');
   return {
     key: 'discover', kind: 'riasec', title: 'Career Discovery Assessment', audience: 'All boards · all classes',
+    // Part 4 (question 100 to the end) is timed: 15 minutes from when the student starts it, then the test is submitted.
+    timed: { from: 100, minutes: 15 },
     sections, questions, scales: DISCOVER_SCALES, reverse: DISCOVER_REVERSE,
     aptAreas: DISCOVER_SCALES.aptitude.map((s) => ({ key: s.key, name: s.name, about: s.about, max: s.to - s.from + 1 })),
   };
@@ -843,12 +845,35 @@ function publicQuestionnaire(key) {
   const q = QUESTIONNAIRES[key];
   return {
     key: q.key, title: q.title, audience: q.audience,
-    sections: q.sections,
+    sections: q.sections, timed: q.timed || null,
     questions: q.questions.map(({ correct, area, label, reverse, scaleKey, ...rest }) => rest),
   };
 }
 
-module.exports = { QUESTIONNAIRES, BOARDS, SCALES, questionnaireKeyFor, publicQuestionnaire };
+// ---------------------------------------------------------------- the timed part (server.js and the prototype)
+const isTimedQ = (qn, id) => !!qn.timed && typeof id === 'number' && id >= qn.timed.from;
+// when the timed part ends, or null
+function timedDeadline(qnKey, timedStartedAt) {
+  const qn = QUESTIONNAIRES[qnKey];
+  return qn && qn.timed && timedStartedAt ? Number(timedStartedAt) + qn.timed.minutes * 60e3 : null;
+}
+// Before the timed part starts its answers are not accepted; once it has started, answers before it are locked.
+function lockAnswers(qnKey, stored, incoming, timedStarted) {
+  const qn = QUESTIONNAIRES[qnKey];
+  if (!qn || !qn.timed) return incoming;
+  const out = {};
+  for (const q of qn.questions) {
+    const timed = isTimedQ(qn, q.id);
+    const src = timed ? (timedStarted ? incoming : null) : (timedStarted ? stored : incoming);
+    if (src && src[q.id] !== undefined) out[q.id] = src[q.id];
+  }
+  return out;
+}
+// required questions before the timed part that are still unanswered
+const untimedMissing = (qnKey, answers) => QUESTIONNAIRES[qnKey].questions
+  .filter((q) => !q.optional && !isTimedQ(QUESTIONNAIRES[qnKey], q.id) && (answers[q.id] === undefined || answers[q.id] === null)).length;
+
+module.exports = { QUESTIONNAIRES, BOARDS, SCALES, questionnaireKeyFor, publicQuestionnaire, timedDeadline, lockAnswers, untimedMissing };
 
 window.NxpathQuestions = module.exports;
 })();

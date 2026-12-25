@@ -74,14 +74,14 @@
       <span class="badge brand">${resume ? 'Resume assessment' : 'Ready when you are'}</span>
       <h2 style="font-size:1.8rem;margin-top:14px">${resume ? `You've answered ${answered} of ${total} questions` : esc(p.questionnaireTitle)}</h2>
       <p class="muted">${discover
-        ? '126 questions in 4 parts. Parts 1, 2 and 3 have no right or wrong answers: choose what is true for you, not what you think others want. Part 4 has one correct answer for each question; if you are not sure, choose your best answer. No marks are taken away. This is not a school exam.'
+        ? '126 questions in 4 parts. Parts 1, 2 and 3 have no right or wrong answers: choose what is true for you, not what you think others want. Part 4 has one correct answer for each question; if you are not sure, choose your best answer. No marks are taken away. Part 4 (questions 100–126) has a 15-minute timer and the test is submitted automatically when it ends, so review your answers to questions 1–99 before you start it. This is not a school exam.'
         : `${senior
         ? '100 questions in 5 dimensions, plus a short Student Information section at the start and a Reflection &amp; Future Preferences section at the end.'
         : '100 questions in 5 sections.'} Most questions have no right or wrong answer — answer honestly based on your own thoughts and interests.`}</p>
       ${resume ? `<div class="bar" style="height:10px;margin:8px 0 4px"><i class="positive" style="width:${Math.round(answered / total * 100)}%"></i></div>` : ''}
       ${closes ? `<div class="note window-note" style="margin:14px 0 4px"><span>⏰</span><span>Your school's test window closes at <b>${fmtTime(closes)}</b> (<b id="closeLeft">${left(closes - serverNow())}</b> left). Anything unfinished is submitted automatically at that time.</span></div>` : ''}
       <div class="rules">
-        <div class="rule"><div class="rule-ic">⏱</div><div><b>${me.examMinutes ? me.examMinutes + ' minutes' : (senior || discover ? 'About 40–50 minutes' : 'About 30–40 minutes')}</b><span>${me.examMinutes ? 'Auto-submits when time is up' : closes ? 'Finish before the window closes' : "No time limit — don't rush"}</span></div></div>
+        <div class="rule"><div class="rule-ic">⏱</div><div><b>${me.examMinutes ? me.examMinutes + ' minutes' : (senior || discover ? 'About 40–50 minutes' : 'About 30–40 minutes')}</b><span>${me.examMinutes ? 'Auto-submits when time is up' : discover ? 'Part 4 has a 15-minute timer' : closes ? 'Finish before the window closes' : "No time limit — don't rush"}</span></div></div>
         <div class="rule"><div class="rule-ic">💾</div><div><b>Auto-saved</b><span>Your answers are saved as you go</span></div></div>
         <div class="rule warn"><div class="rule-ic">⛶</div><div><b>Stay on this screen</b><span>The test opens in full screen</span></div></div>
         <div class="rule warn"><div class="rule-ic">⚠</div><div><b>No tab switching</b><span>After ${a.maxViolations || 3} warnings the test is submitted automatically</span></div></div>

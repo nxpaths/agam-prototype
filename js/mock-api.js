@@ -6,7 +6,7 @@
  * the UPI transaction ID is checked by hand in Admin → Payments, as on the real site.
  */
 (function () {
-  const { QUESTIONNAIRES, BOARDS, questionnaireKeyFor, publicQuestionnaire } = window.NxpathQuestions;
+  const { QUESTIONNAIRES, BOARDS, questionnaireKeyFor, publicQuestionnaire, timedDeadline, lockAnswers, untimedMissing } = window.NxpathQuestions;
   const { score, CSV_SCORE_HEAD, csvScoreCells, CSV_ANSWER_HEAD, csvAnswerCells } = window.NxpathScoring;
   const { normUtr, validUtr, accessOf, checkSheetRow, slipPassword, SCHOOL_PAY_MODES, schoolPayStatus } = window.NxpathAccess;
   const DB_KEY = 'nxpath_demo_db_v6', SID_KEY = 'nxpath_demo_sid', ADMIN_KEY = 'nxpath_demo_admin';
@@ -62,7 +62,13 @@
   const accessFor = (db, s) => { const b = batchOf(db, s); return accessOf({ source: s.source, payStatus: s.payStatus, fee: db.settings.fee, schoolPaid: !!b && schoolPayStatus(b.feeTotal, b.feePaid) === 'paid', windowStart: b?.windowStart || null, windowEnd: b?.windowEnd || null, now: Date.now() }); };
   const payView = (db, s) => ({ required: s.source !== 'school' && db.settings.fee > 0, fee: db.settings.fee, status: s.source === 'school' ? 'school' : s.payStatus,
     ref: s.payRef || null, note: s.payNote || null, submittedAt: s.payAt || null, paidAt: s.paidAt || null });
-  const deadlineOf = (a, b) => (a && b && b.windowEnd ? b.windowEnd : null);
+  // the end of the timed part once started, or the school's window, whichever comes first
+  const deadlineOf = (a, b) => {
+    if (!a) return null;
+    const ends = [timedDeadline(a.questionnaire, a.timedStartedAt), b && b.windowEnd ? b.windowEnd : null].filter(Boolean);
+    return ends.length ? Math.min(...ends) : null;
+  };
+  const allowedAnswers = (a, input) => lockAnswers(a.questionnaire, a.answers || {}, sanitizeAnswers(a.questionnaire, input), !!a.timedStartedAt);
   function closeIfOverdue(db, s, a) {
     const dl = deadlineOf(a, batchOf(db, s));
     if (a && a.status === 'in_progress' && dl && Date.now() > dl + 30e3) Object.assign(a, { status: 'submitted', submittedAt: now(), autoSubmitted: true, result: score(a.questionnaire, a.answers) });
@@ -72,7 +78,7 @@
     if (!a) return { status: 'not_started' };
     return {
       status: a.status, questionnaire: a.questionnaire, violations: a.violations, maxViolations: MAX_VIOLATIONS, startedAt: a.startedAt, submittedAt: a.submittedAt,
-      autoSubmitted: !!a.autoSubmitted, deadline: deadlineOf(a, batch), serverNow: Date.now(),
+      autoSubmitted: !!a.autoSubmitted, deadline: deadlineOf(a, batch), serverNow: Date.now(), timedStartedAt: a.timedStartedAt || null,
       answers: a.status === 'in_progress' ? { ...a.answers } : undefined, result: a.result ? (admin ? a.result : (({ nextSteps, ...rest }) => rest)(a.result)) : undefined,
     };
   }
@@ -186,9 +192,20 @@
       const s = me(db), a = db.attempts[s.id];
       if (!a) return { ok: false };
       if (a.status !== 'in_progress') return { ok: false, submitted: true };
-      a.answers = sanitizeAnswers(a.questionnaire, b.answers);
+      a.answers = allowedAnswers(a, b.answers);
       if (closeIfOverdue(db, s, a).status === 'submitted') return { ok: false, submitted: true };
       return { ok: true };
+    },
+    'POST /api/exam/start-timed': (db, b) => {
+      const s = me(db), a = db.attempts[s.id], bt = batchOf(db, s);
+      if (!a) fail(400, 'Exam not started.');
+      if (a.status === 'submitted' || a.timedStartedAt) return { attempt: attemptView(a, false, bt) };
+      if (!QUESTIONNAIRES[a.questionnaire].timed) fail(400, 'This test has no timed part.');
+      const answers = allowedAnswers(a, b.answers);
+      const missing = untimedMissing(a.questionnaire, answers);
+      if (missing > 0) fail(400, `Please answer all the questions before the timed part. ${missing} remaining.`);
+      Object.assign(a, { answers, timedStartedAt: Date.now() });
+      return { attempt: attemptView(a, false, bt) };
     },
     'POST /api/exam/violation': (db, b) => {
       const a = db.attempts[me(db).id];
@@ -199,7 +216,7 @@
       const s = me(db), a = db.attempts[s.id], bt = batchOf(db, s);
       if (!a) fail(400, 'Exam not started.');
       if (a.status === 'submitted') return { attempt: attemptView(a) };
-      const answers = sanitizeAnswers(a.questionnaire, b.answers);
+      const answers = allowedAnswers(a, b.answers);
       const dl = deadlineOf(a, bt);
       const auto = !!b.auto && (a.violations >= MAX_VIOLATIONS || (dl && Date.now() > dl - 15e3));
       const missing = missingRequired(a.questionnaire, answers);

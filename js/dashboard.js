@@ -44,7 +44,7 @@
     $('.dash-grid').classList.add('done');
     $('#headActions').innerHTML = `<button class="btn btn-outline" id="printCard">⬇ Download / Print Result Card</button>`;
     $('#printCard').onclick = () => window.print(); // the site's security policy blocks inline onclick="…"
-    main.innerHTML = renderReport(a.result, { name: p.name.split(' ')[0] }) + '<div class="fb-box fb-end" id="fbEnd"></div>';
+    main.innerHTML = renderReport(a.result, { name: p.name.split(' ')[0], fullName: p.name }) + '<div class="fb-box fb-end" id="fbEnd"></div>';
     animateReport(main);
     if (sessionStorage.getItem('nxpath_just_submitted')) {
       sessionStorage.removeItem('nxpath_just_submitted'); toast('Here is your Result Card!', 'ok');
@@ -66,7 +66,7 @@
   // ---------- Start / resume ----------
   const resume = a.status === 'in_progress';
   const answered = resume ? Object.keys(a.answers || {}).length : 0;
-  const total = senior || discover ? 120 : 100;
+  const total = discover ? 126 : senior ? 120 : 100;
   const closes = school && batch ? batch.windowEnd : null;
   main.innerHTML = `
     <div class="card start-card">
@@ -74,7 +74,7 @@
       <span class="badge brand">${resume ? 'Resume assessment' : 'Ready when you are'}</span>
       <h2 style="font-size:1.8rem;margin-top:14px">${resume ? `You've answered ${answered} of ${total} questions` : esc(p.questionnaireTitle)}</h2>
       <p class="muted">${discover
-        ? '120 questions in 4 parts. Parts 1, 2 and 3 have no right or wrong answers: choose what is true for you, not what you think others want. Part 4 has one correct answer for each question; if you are not sure, choose your best answer. No marks are taken away. This is not a school exam.'
+        ? '126 questions in 4 parts. Parts 1, 2 and 3 have no right or wrong answers: choose what is true for you, not what you think others want. Part 4 has one correct answer for each question; if you are not sure, choose your best answer. No marks are taken away. This is not a school exam.'
         : `${senior
         ? '100 questions in 5 dimensions, plus a short Student Information section at the start and a Reflection &amp; Future Preferences section at the end.'
         : '100 questions in 5 sections.'} Most questions have no right or wrong answer — answer honestly based on your own thoughts and interests.`}</p>

@@ -177,7 +177,8 @@ function scoreDiscover(qnKey, qn, answers) {
 // ---------------------------------------------------------------- admin CSV export (server.js and the prototype)
 // Score columns for both kinds of result; a column that does not apply stays blank.
 const CSV_SCORE_HEAD = ['Total /100', 'Interests', 'Personality', 'Attitude', 'Aptitude', 'Values', 'Numerical', 'Verbal', 'Logical', 'Applied', 'Stream 1', 'Stream 2', 'Top interests',
-  ...QUESTIONNAIRES.discover.scales.interests.map((s) => `${s.name} /50`), ...[...QUESTIONNAIRES.discover.scales.personality, ...QUESTIONNAIRES.discover.scales.attitude].map((s) => `${s.name} /5`), 'Aptitude /21'];
+  ...QUESTIONNAIRES.discover.scales.interests.map((s) => `${s.name} /50`), ...[...QUESTIONNAIRES.discover.scales.personality, ...QUESTIONNAIRES.discover.scales.attitude].map((s) => `${s.name} /5`),
+  `Aptitude /${QUESTIONNAIRES.discover.aptAreas.reduce((t, a) => t + a.max, 0)}`];
 function csvScoreCells(r) {
   if (!r) return CSV_SCORE_HEAD.map(() => '');
   const d = Object.fromEntries((r.dimensions || []).map((x) => [x.key, `${x.score}/${x.max}`]));
@@ -188,8 +189,8 @@ function csvScoreCells(r) {
   const ia = Object.fromEntries(r.interestAreas.map((x) => [x.key, x.score]));
   return [...old, ...QUESTIONNAIRES.discover.scales.interests.map((s) => ia[s.key]), ...[...r.personality, ...r.attitude].map((s) => s.mean), r.aptitude.score];
 }
-// Answers Q1–Q120 as ticked: 1–5 for rating questions of the Career Discovery Assessment (what the Excel workbook takes), A–E otherwise.
-const CSV_ANSWER_HEAD = Array.from({ length: 120 }, (_, i) => 'Q' + (i + 1));
+// Answers as ticked: 1–5 for rating questions of the Career Discovery Assessment (what the Excel workbook takes), A–E otherwise.
+const CSV_ANSWER_HEAD = Array.from({ length: Math.max(...Object.values(QUESTIONNAIRES).map((q) => q.questions.filter((x) => typeof x.id === 'number').length)) }, (_, i) => 'Q' + (i + 1));
 function csvAnswerCells(qnKey, ans) {
   const qn = QUESTIONNAIRES[qnKey];
   const byId = Object.fromEntries(qn.questions.map((q) => [q.id, q]));

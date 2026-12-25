@@ -608,8 +608,9 @@ const CLASS10_OPTS = {
 };
 
 // ---------------------------------------------------------------- "Discover Yourself" pilot version 1.0 (Dec 2026)
-// Student_Assessment_Booklet.docx + Assessor_Manual_and_Answer_Key.docx: 120 questions, the same set for every board and class.
-// 1–99 are rated 1–5 (11 of them reverse-scored); 100–120 have one correct answer. Wording is exactly as in the booklet.
+// Student_Assessment_Booklet.docx + Assessor_Manual_and_Answer_Key.docx: 120 questions, the same set for every board and class,
+// plus 6 logical reasoning questions (121–126) and the Q44 wording change asked for in REPORT SAMPLE.docx.
+// 1–99 are rated 1–5 (11 of them reverse-scored); 100–126 have one correct answer. Other wording is exactly as in the booklet.
 const DISCOVER_LIKERT = [
   "I enjoy repairing a bicycle or changing a flat tyre.",
   "I like using tools such as a screwdriver, hammer or pliers.",
@@ -654,7 +655,7 @@ const DISCOVER_LIKERT = [
   "I like planning a stall, sale or small money-making idea.",
   "I am happy to be chosen as class or team captain.",
   "I enjoy speaking in front of the school assembly.",
-  "I like persuading others to support a plan.",
+  "I like convincing others to support a plan.", // customer change (Report Sample): "convincing" instead of "persuading"
   "I enjoy bargaining or selling things.",
   "I like organising people for an event.",
   "I would like to start my own business one day.",
@@ -734,7 +735,18 @@ const DISCOVER_APT = [
   ["Gear A turns clockwise. Which other gear or gears also turn clockwise?", ["Only B", "Only C", "B and D", "Only D"]],
   ["The rope is pulled down on the right side, as shown. The rope does not slip. Which way does the wheel turn?", ["Clockwise", "Anticlockwise", "It first turns one way, then the other", "It does not turn"]],
 ];
-const DISCOVER_KEY = 'CADBBCDBACDABCACDBABA'; // questions 100–120, from the answer key
+// Logical Reasoning (121–126): added at the customer's request in the Report Sample ("add one more domain: logical reasoning").
+// DRAFT questions written for Nxpath; not part of the original booklet, manual or workbook. The customer should review them.
+const DISCOVER_LOGICAL = [
+  ['Which letter comes next?  A, C, F, J, O, ___', ['T', 'U', 'V', 'S']],
+  ['In a code, CAT is written as DBU. How is DOG written in the same code?', ['EPH', 'DPG', 'ENF', 'FQI']],
+  ['Which one is the odd one out?', ['Square', 'Triangle', 'Circle', 'Cube']],
+  ['Ravi is taller than Arun. Arun is taller than Kiran. Who is the shortest?', ['Ravi', 'Arun', 'Kiran', 'It cannot be told']],
+  ['You walk 4 km north, then turn right and walk 3 km. In which direction are you now from where you started?', ['North-east', 'North-west', 'South-east', 'East']],
+  ['No cats are dogs. All puppies are dogs. Which statement must be true?', ['Some puppies are cats', 'No puppies are cats', 'All dogs are puppies', 'Some cats are puppies']],
+];
+// answer key for 100–120 from the assessor manual, then 121–126 (draft logical reasoning)
+const DISCOVER_KEY = 'CADBBCDBACDABCACDBABA' + 'BADCAB';
 const DISCOVER_PICTURES = {
   114: 'A C-shaped metal frame with a screw that tightens against one end',
   115: 'A box on the floor pulled left by 20 N and right by 20 N',
@@ -763,6 +775,7 @@ const DISCOVER_SCALES = {
     { key: 'numerical', name: 'Numerical Reasoning', from: 100, to: 103, about: 'Working with numbers, fractions and number patterns' },
     { key: 'verbal', name: 'Verbal Reasoning', from: 104, to: 112, about: 'Spelling, word meaning, grammar and reasoning with words' },
     { key: 'applied', name: 'Applied and Mechanical Reasoning', from: 113, to: 120, about: 'Forces, tools, machines and everyday science' },
+    { key: 'logical', name: 'Logical Reasoning', from: 121, to: 126, about: 'Patterns, codes, order and drawing conclusions' },
   ],
 };
 const DISCOVER_REVERSE = [62, 65, 72, 75, 77, 82, 85, 90, 93, 95, 98];
@@ -786,13 +799,13 @@ function buildDiscover() {
   }
   for (const s of DISCOVER_SCALES.aptitude) {
     for (const id of ids(s)) {
-      const [text, options] = DISCOVER_APT[id - 100];
+      const [text, options] = id <= 120 ? DISCOVER_APT[id - 100] : DISCOVER_LOGICAL[id - 121];
       const q = { id, dim: 'aptitude', type: 'single', text, options, correct: 'ABCD'.indexOf(DISCOVER_KEY[id - 100]), area: s.key };
       if (DISCOVER_PICTURES[id]) Object.assign(q, { image: `img/q/q${id}.png`, imageAlt: DISCOVER_PICTURES[id] });
       questions.push(q);
     }
   }
-  if (questions.length !== 120 || questions.some((q, i) => q.id !== i + 1)) throw new Error('discover: expected questions 1–120 in order');
+  if (questions.length !== 126 || questions.some((q, i) => q.id !== i + 1)) throw new Error('discover: expected questions 1–126 in order');
   if (questions.filter((q) => q.dim === 'aptitude').some((q) => q.correct < 0)) throw new Error('discover: bad answer key');
   return {
     key: 'discover', kind: 'riasec', title: 'Career Discovery Assessment', audience: 'All boards · all classes',

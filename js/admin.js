@@ -575,7 +575,7 @@
             ${d.feedback.comment ? `<p class="small" style="margin:6px 0 0;white-space:pre-line">"${esc(d.feedback.comment)}"</p>` : ''}
           </div>` : a.status === 'submitted' ? '<div class="admin-only muted small" style="margin-top:14px">No feedback from this student yet.</div>' : ''}
         </section>
-        ${a.result ? renderReport(a.result, { name: p.name.split(' ')[0], admin: true }) : '<div class="card card-pad muted">This student has not submitted the assessment yet.</div>'}
+        ${a.result ? renderReport(a.result, { name: p.name.split(' ')[0], fullName: p.name, admin: true }) : '<div class="card card-pad muted">This student has not submitted the assessment yet.</div>'}
         <section class="card resp-section">
           <div class="section-title" style="padding:20px 20px 0"><h3>All responses</h3><span class="muted small">${answeredCount} / ${d.responses.length} answered</span></div>
           <div class="table-wrap" style="max-height:none"><table class="data resp-table"><tbody>${respRows}</tbody></table></div>

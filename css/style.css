@@ -436,34 +436,85 @@ table.data.resp-table td { white-space: normal; vertical-align: top; }
 /* grid children may shrink below their content, so wide report tables scroll or wrap instead of widening the page */
 .dash-grid > *, .two-col > *, .rx > * { min-width: 0; }
 
+/* ---------- Result Card: numbered titles, dial labels, cover page ---------- */
+.rx-num { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; margin-right: 8px; border-radius: 8px; background: var(--brand); color: #fff; font-size: .85em; vertical-align: 1px; }
+.dial-poles { display: flex; justify-content: space-between; gap: 6px; max-width: 190px; margin: -2px auto 4px; font-size: .68rem; line-height: 1.2; color: var(--ink-3); }
+.dial-poles i { font-style: normal; max-width: 48%; }
+.dial-poles i:last-child { text-align: right; }
+.rx-cover { display: none; }
+
 /* ---------- Result Card: Download / Print (save as PDF) ---------- */
-.print-head { display: none; }
 @media print {
-  @page { size: A4; margin: 12mm 12mm 14mm; }
+  @page {
+    size: A4; margin: 14mm 14mm 16mm;
+    @bottom-left { content: "Nxpath Career Navigator  ·  Career Discovery Report"; font: 600 8pt "Plus Jakarta Sans", sans-serif; color: #6b8a92; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 700 8pt "Plus Jakarta Sans", sans-serif; color: #0e7490; }
+  }
+  @page cover { @bottom-left { content: none; } @bottom-right { content: none; } }
+  /* admin "Result Card" printout starts at the cover like the student's; the full admin report has no cover */
+  body.print-student-card .print-brand, body.print-student-card .drawer-body > section:first-of-type { display: none !important; }
+  body.print-full .rx-cover { display: none !important; }
   html { font-size: 13px; }
   .demo-bar, .welcome, .dash-grid > aside, .fb-box, .fb-end { display: none !important; }
   .dash-grid, .dash-grid.done { display: block; }
-  .print-head { display: block; border-bottom: 2px solid var(--brand); padding-bottom: 6px; margin-bottom: 14px; }
-  .ph-brand { font-weight: 800; font-size: 1.1rem; }
-  .ph-brand span { color: #F5B700; }
-  .ph-brand i { font-style: normal; font-weight: 600; color: var(--ink-2); }
-  .ph-sub { font-size: .82rem; color: var(--ink-2); }
-  /* sections flow from page to page instead of jumping whole to the next page and leaving gaps */
+  .page, .container { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+
+  /* cover page: a full A4 sheet */
+  .rx-cover { page: cover; display: block; position: relative; height: 264mm; border-radius: 22px; overflow: hidden; break-after: page; color: #fff;
+    background: radial-gradient(circle at 85% 12%, rgba(255,255,255,.18), transparent 40%), linear-gradient(160deg, #0b5f73 0%, #0e7490 38%, #14a3a0 75%, #43b98a 100%); }
+  .rx-cover-logo { position: absolute; top: 14mm; left: 14mm; background: #fff; border-radius: 14px; padding: 8px 14px; }
+  .rx-cover-logo img { display: block; width: 130px; height: auto; }
+  .rx-cover-title { position: absolute; top: 40mm; left: 14mm; right: 14mm; }
+  .rx-cover-title small { font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .8; font-size: .8rem; }
+  .rx-cover-title h1 { margin: 6px 0 8px; font-size: 3.1rem; line-height: 1.05; font-weight: 800; color: #fff; }
+  .rx-cover-title p { margin: 0; font-size: 1.15rem; font-weight: 700; color: #ffe08a; }
+  .rx-cover-art { position: absolute; top: 92mm; left: 50%; width: 120mm; height: 104mm; margin-left: -60mm; }
+  .rx-cover-hex { position: absolute; width: 34mm; text-align: center; transform: translate(-50%, -50%); }
+  .rx-cover-hex img { width: 17mm; height: 17mm; display: block; margin: 0 auto 4px; border-radius: 10px; background: #fff; padding: 2mm; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  .rx-cover-hex span { font-size: .78rem; font-weight: 700; }
+  .rx-cover-hex.h0 { left: 50%; top: 9%; } .rx-cover-hex.h1 { left: 90%; top: 30%; } .rx-cover-hex.h2 { left: 90%; top: 72%; }
+  .rx-cover-hex.h3 { left: 50%; top: 93%; } .rx-cover-hex.h4 { left: 10%; top: 72%; } .rx-cover-hex.h5 { left: 10%; top: 30%; }
+  .rx-cover-core { position: absolute; left: 50%; top: 51%; transform: translate(-50%, -50%); width: 40mm; height: 40mm; border-radius: 50%; border: 2px dashed rgba(255,255,255,.6);
+    display: grid; place-content: center; text-align: center; background: rgba(255,255,255,.12); }
+  .rx-cover-core b { font-size: 1.1rem; } .rx-cover-core span { font-size: .72rem; opacity: .85; }
+  .rx-cover-card { position: absolute; right: 12mm; bottom: 12mm; width: 100mm; background: #fff; color: var(--ink); border-radius: 18px; padding: 16px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+  .rx-cover-card h2 { margin: 0 0 8px; font-size: 1.35rem; color: #0b5f73; }
+  .rx-cover-card div { display: flex; gap: 10px; font-size: .86rem; padding: 3px 0; border-top: 1px solid var(--line); }
+  .rx-cover-card span { width: 34mm; flex: none; color: var(--ink-3); }
+
+  /* one topic per page, like a printed booklet */
   .rx { display: block; }
   .rx > * { margin-bottom: 16px; }
   .rx > .card { break-inside: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
-  .rx > .card + .card { border-top: 1.5px solid var(--line); padding-top: 14px; }
+  .rx-letter { break-after: page; padding-top: 6mm !important; }
+  .rx-letter p { margin-bottom: 9px; line-height: 1.6; font-size: 1.04rem; }
+  .rx-letter .rx-logo { display: none; }
+  .rx > .card:not(.rx-letter):not(.rx-s1):not(.rx-riasec):not(.admin-only) { break-before: page; }
+  .rx > .rx-riasec { margin-top: 8mm; } /* part of section 2: carries on from the same page */
+  .rx .section-title { display: block; margin-bottom: 18px; padding-top: 4mm; }
+  .rx .section-title::before { content: ""; display: block; width: 18mm; height: 4px; border-radius: 4px; background: #67c6dd; margin-bottom: 10px; }
+  .rx .section-title h3 { font-size: 1.75rem; color: #16353d; }
+  .rx .section-title > span { display: block; margin-top: 4px; font-size: .9rem; }
   .rx .section-title, .rx h3, .rx h4, .rx .rx-h4 { break-after: avoid; }
   .rx tr, .rx li, .rx .dim-row, .rx .rx-area, .rx .rx-type, .rx .dial, .rx .tiles-row, .rx .rx-detail, .rx .rx-radar, .rx .rx-apt > *, .rx .disclaimer, .rx .rx-index { break-inside: avoid; }
   .rx thead { display: table-header-group; }
-  .rx-letter { padding: 0 !important; }
-  .rx-letter p { margin-bottom: 7px; line-height: 1.5; }
-  .rx-logo { margin-bottom: 10px; }
-  .score-hero { break-inside: avoid; border-radius: 16px; box-shadow: none; }
-  .rx > .score-hero { break-after: page; } /* page 1 = cover letter and leading types; the report starts on page 2 */
-  .rx-radar { max-width: 380px; }
+  .score-hero { break-inside: avoid; border-radius: 16px; box-shadow: none; margin-top: 4mm; }
+  .rx-radar { max-width: 340px; }
+  .rx .dim-row { padding: 8px 0; }
+  .rx .rx-area { margin-top: 6px; padding: 6px 12px; }
   .rx-table td, .profile-row span { overflow-wrap: break-word; }
-  .rx-table th, .rx-table td { padding: 7px 9px; }
+  .rx-table th, .rx-table td { padding: 8px 10px; }
+  .rx-h4 { font-size: 1.1rem; color: #0e7490; }
   .rx, .rx * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .rx-table td, .profile-row span { overflow-wrap: anywhere; }
+.rx-table td:first-child { overflow-wrap: normal; min-width: 7.5em; } /* trait and field names never break mid-word */
+.fit-chip { white-space: nowrap; }
+@media (max-width: 640px) { /* phones: "Try this" sits under "What your score suggests" */
+  .rx-traits thead { display: none; }
+  .rx-traits tr { display: grid; grid-template-columns: 7.5em 1fr; border-bottom: 1px solid var(--line); }
+  .rx-traits td { border: 0; }
+  .rx-traits td:first-child { grid-row: span 2; }
+  .rx-traits td:nth-child(3) { padding-top: 0; }
+  .rx-traits td:nth-child(3)::before { content: "Try this: "; font-weight: 700; color: var(--brand); }
+}

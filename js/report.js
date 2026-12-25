@@ -203,19 +203,19 @@ const COMBOS = {
 };
 // what each trait's score suggests and something to try: [shown less, moderate or mixed, shown often]
 const TRAITS = {
-  extraversion: { short: 'Extraversion', strength: 'Confidence with people', says: [
+  extraversion: { short: 'Extraversion', poles: ['Quiet, reserved', 'Outgoing, social'], strength: 'Confidence with people', says: [
     ['You may prefer quiet settings and smaller groups, and recharge on your own.', 'Speak up once in each group task, and keep time to work alone.'],
     ['You may be comfortable both with others and on your own, depending on the situation.', 'Try one group project and one solo project, and notice which gives you energy.'],
     ['You often enjoy company, conversation and lively activity.', 'Balance group time with quiet time for focused study.']] },
-  openness: { short: 'Openness', strength: 'Openness to new ideas', says: [
+  openness: { short: 'Openness', poles: ['Practical, familiar', 'Curious, imaginative'], strength: 'Openness to new ideas', says: [
     ['You may prefer familiar ways and practical ideas to new or abstract ones.', 'Try one new activity each month, and notice what you learn from it.'],
     ['You have a mixed pattern of interest in new ideas and familiar ways.', 'Sample one unfamiliar art form, subject or short course.'],
     ['You often enjoy new ideas, imagination and different ways of doing things.', 'Pick one idea and follow it through to a finished piece of work.']] },
-  agreeableness: { short: 'Agreeableness', strength: 'Consideration for others', says: [
+  agreeableness: { short: 'Agreeableness', poles: ['Direct, firm', 'Cooperative, caring'], strength: 'Consideration for others', says: [
     ['You may be direct, and focus on the task more than on keeping everyone happy.', 'Ask how others see a problem before you decide.'],
     ['You can be both cooperative and firm, depending on the situation.', 'Notice when you help others and when you stand your ground.'],
     ['You often show respect, consideration and willingness to help.', 'Practise saying no politely and giving honest feedback.']] },
-  workhabits: { short: 'Work habits', strength: 'Steady work habits', says: [
+  workhabits: { short: 'Work habits', poles: ['Easy-going, flexible', 'Planned, steady'], strength: 'Steady work habits', says: [
     ['Planning, finishing work and keeping going may not come easily yet.', 'Break big tasks into small steps and tick them off each day.'],
     ['You plan and keep going some of the time, but not always.', 'Use a simple to-do list for homework and deadlines.'],
     ['You often plan, persist and meet commitments.', 'Keep a weekly planner for exams, forms and project work.']] },
@@ -319,6 +319,7 @@ function renderDiscoverReport(r, opts = {}) {
     const needle = m == null ? '' : (() => { const a = ang(m); return `<line x1="${cx}" y1="${cy}" x2="${(cx + (R + 6) * Math.cos(a)).toFixed(1)}" y2="${(cy - (R + 6) * Math.sin(a)).toFixed(1)}" stroke="#16353d" stroke-width="5" stroke-linecap="round"/>`; })();
     return `<div class="dial"><svg viewBox="0 0 160 92" role="img" aria-label="${esc(TRAITS[t.key].short)} ${fmt1(t.mean)} out of 5">
         ${arc(1, 2.43, '#d5e0e2')}${arc(2.47, 3.53, '#f8d9a6')}${arc(3.57, 5, '#a9d8cf')}${needle}<circle cx="${cx}" cy="${cy}" r="7" fill="#16353d"/></svg>
+      <div class="dial-poles"><i>${esc(TRAITS[t.key].poles[0])}</i><i>${esc(TRAITS[t.key].poles[1])}</i></div>
       <b>${fmt1(t.mean)} / 5</b><span>${esc(TRAITS[t.key].short)}</span></div>`;
   };
   const tileColor = (a) => (a.pct >= 85 ? '#11806f' : a.pct > 50 ? '#f0a53a' : '#e2572e');
@@ -374,8 +375,23 @@ function renderDiscoverReport(r, opts = {}) {
   const pathways = shownFields.filter((f) => f.interest !== 'Less').slice(0, 6).flatMap((f) => f.courses);
   const firstName = opts.name || '';
 
+  const st = opts.student || {};
+  const coverRow = (k, v) => (v ? `<div><span>${k}</span><b>${esc(v)}</b></div>` : '');
+  const cover = `
+    <section class="rx-cover">
+      <div class="rx-cover-logo"><img src="img/email-logo.png" alt="Nxpath" width="150" height="48"></div>
+      <div class="rx-cover-title"><small>Nxpath Career Navigator</small><h1>Career Discovery Report</h1><p>Discover Your Potential. Define Your Direction.</p></div>
+      <div class="rx-cover-art">${RIASEC_ORDER.map((k, i) => `<div class="rx-cover-hex h${i}"><img src="img/riasec/${k}.png" alt=""><span>${esc(RIASEC[k].types)}</span></div>`).join('')}
+        <div class="rx-cover-core"><b>${top.length ? esc(RIASEC[top[0].key].type) : ''}</b><span>your leading type</span></div></div>
+      <div class="rx-cover-card">
+        <h2>${esc(opts.fullName || firstName || 'Student')}</h2>
+        ${coverRow('User ID', st.id)}${coverRow('Class', [st.grade, st.board].filter(Boolean).join(', '))}${coverRow('School', st.school)}${coverRow('Assessment taken', st.date)}
+      </div>
+    </section>`;
+
   return `
   <div class="report rx">
+    ${cover}
     <section class="card card-pad rx-letter">
       <img src="img/email-logo.png" alt="Nxpath" width="150" height="48" class="rx-logo">
       <p><b>Dear ${esc(opts.fullName || firstName || 'Student')},</b></p>
@@ -400,8 +416,8 @@ function renderDiscoverReport(r, opts = {}) {
       </div>
     </section>
 
-    <section class="card card-pad">
-      <div class="section-title"><h3>1. How to read this report</h3><span class="muted small">Psychometric analysis</span></div>
+    <section class="card card-pad rx-s1">
+      <div class="section-title"><h3><span class="rx-num">1</span>How to read this report</h3><span class="muted small">Psychometric analysis</span></div>
       <table class="rx-table"><thead><tr><th>Section</th><th>What it looked at</th><th>How it was scored</th></tr></thead><tbody>
         <tr><td><b>Interests</b></td><td>Activities you enjoy, in six areas</td><td>10 to 50 for each area</td></tr>
         <tr><td><b>Personality</b></td><td>How you usually are</td><td>Average of 1 to 5</td></tr>
@@ -411,7 +427,7 @@ function renderDiscoverReport(r, opts = {}) {
     </section>
 
     <section class="card card-pad">
-      <div class="section-title"><h3>2. Interest profile</h3><span class="muted small">Each area 10–50</span></div>
+      <div class="section-title"><h3><span class="rx-num">2</span>Interest profile</h3><span class="muted small">Each area 10–50</span></div>
       <div class="two-col rx-gap">
         <div>
           ${r.interestAreas.map((a) => `
@@ -433,7 +449,7 @@ function renderDiscoverReport(r, opts = {}) {
       </div>
     </section>
 
-    <section class="card card-pad">
+    <section class="card card-pad rx-riasec">
       <div class="section-title"><h3>Interest analysis (RIASEC)</h3></div>
       <p class="muted">RIASEC groups interests into six types. Most people are a mix of several.</p>
       <div class="rx-types">
@@ -459,10 +475,10 @@ function renderDiscoverReport(r, opts = {}) {
     </section>
 
     <section class="card card-pad">
-      <div class="section-title"><h3>3. Personality and work habits</h3><span class="muted small">Average 1–5</span></div>
+      <div class="section-title"><h3><span class="rx-num">3</span>Personality and work habits</h3><span class="muted small">Average 1–5</span></div>
       <div class="dials">${[...r.personality, ...r.attitude].map(dial).join('')}</div>
       <p class="small muted">Dial zones: grey means shown less at present, amber means a moderate or mixed pattern, and green means shown often. These are not good or bad scores.</p>
-      <table class="rx-table"><thead><tr><th>Trait</th><th>What your score suggests</th><th>Try this</th></tr></thead><tbody>
+      <table class="rx-table rx-traits"><thead><tr><th>Trait</th><th>What your score suggests</th><th>Try this</th></tr></thead><tbody>
         ${[...r.personality, ...r.attitude].map((t) => { const b = band(t.mean); return `<tr>
           <td><b>${esc(TRAITS[t.key].short)} ${fmt1(t.mean)}</b><br><span class="fit-chip fit-${b === 2 ? 'strong' : b === 1 ? 'some' : 'less'}">${b < 0 ? 'Not interpreted' : bandWord[b]}</span></td>
           <td>${b < 0 ? 'Too many questions were left blank to read this scale.' : esc(TRAITS[t.key].says[b][0])}</td><td>${b < 0 ? '—' : esc(TRAITS[t.key].says[b][1])}</td></tr>`; }).join('')}
@@ -473,7 +489,7 @@ function renderDiscoverReport(r, opts = {}) {
     </section>
 
     <section class="card card-pad">
-      <div class="section-title"><h3>4. Aptitude analysis</h3><span class="muted small">Correct answers · total ${r.aptitude.score} of ${r.aptitude.max}</span></div>
+      <div class="section-title"><h3><span class="rx-num">4</span>Aptitude analysis</h3><span class="muted small">Correct answers · total ${r.aptitude.score} of ${r.aptitude.max}</span></div>
       <div class="rx-apt">
         <div class="tiles-chart">${aptSorted.map(tiles).join('')}</div>
         <div class="apt-compare">
@@ -489,7 +505,7 @@ function renderDiscoverReport(r, opts = {}) {
     </section>
 
     <section class="card card-pad">
-      <div class="section-title"><h3>5. Bringing it together: career field map</h3></div>
+      <div class="section-title"><h3><span class="rx-num">5</span>Bringing it together: career field map</h3></div>
       <p class="muted">This map compares each field with your results. It is a counsellor’s judgement aid, not a calculated or validated match score.</p>
       <div class="table-scroll"><table class="rx-table rx-map"><thead><tr><th>Career field</th><th>Interest</th><th>Reasoning</th><th>Personal style</th></tr></thead><tbody>
         ${shownFields.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td>${chip(f.interest)}</td><td>${chip(f.reasoning)}</td><td>${chip(f.style)}</td></tr>`).join('')}
@@ -499,7 +515,7 @@ function renderDiscoverReport(r, opts = {}) {
     </section>
 
     <section class="card card-pad">
-      <div class="section-title"><h3>6. Pathways to explore after Grade 12</h3></div>
+      <div class="section-title"><h3><span class="rx-num">6</span>Pathways to explore after Grade 12</h3></div>
       <div class="table-scroll"><table class="rx-table"><thead><tr><th>Course</th><th>Entrance or admission route</th><th>Sample careers</th><th>Check first</th></tr></thead><tbody>
         ${pathways.map((c) => `<tr><td><b>${esc(c[0])}</b></td><td>${esc(c[1])}</td><td>${esc(c[2])}</td><td>${esc(c[3])}</td></tr>`).join('')}
       </tbody></table></div>

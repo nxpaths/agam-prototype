@@ -44,10 +44,9 @@
     $('.dash-grid').classList.add('done');
     $('#headActions').innerHTML = `<button class="btn btn-outline" id="printCard">⬇ Download / Print Result Card</button>`;
     $('#printCard').onclick = () => window.print(); // the site's security policy blocks inline onclick="…"
-    // shown only when printing / saving as PDF: who the Result Card belongs to
-    const printHead = `<div class="print-head"><div class="ph-brand">N<span>x</span>path Career Navigator <i>· Result Card</i></div>
-      <div class="ph-sub">${esc(p.name)} · User ID ${esc(p.id)} · Class ${esc(p.grade)}, ${esc(p.boardName)} · ${esc(p.school)}${a.submittedAt ? ` · taken ${esc(fmtDate(a.submittedAt))}` : ''}</div></div>`;
-    main.innerHTML = printHead + renderReport(a.result, { name: p.name.split(' ')[0], fullName: p.name }) + '<div class="fb-box fb-end" id="fbEnd"></div>';
+    // the student's details go on the printed cover page
+    const student = { id: p.id, grade: p.grade ? 'Class ' + p.grade : '', board: p.boardName, school: p.school, date: a.submittedAt ? fmtDate(a.submittedAt) : '' };
+    main.innerHTML = renderReport(a.result, { name: p.name.split(' ')[0], fullName: p.name, student }) + '<div class="fb-box fb-end" id="fbEnd"></div>';
     // the page title becomes the PDF's file name
     const pageTitle = document.title;
     window.addEventListener('beforeprint', () => { document.title = `Nxpath Result Card - ${p.name} - ${p.id}`; });

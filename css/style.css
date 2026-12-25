@@ -435,4 +435,35 @@ table.data.resp-table td { white-space: normal; vertical-align: top; }
 @media print { .rx-detail, .rx-area, .card { break-inside: avoid; } .fit-chip, .tiles i, .bar i, .rx-detail { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 /* grid children may shrink below their content, so wide report tables scroll or wrap instead of widening the page */
 .dash-grid > *, .two-col > *, .rx > * { min-width: 0; }
+
+/* ---------- Result Card: Download / Print (save as PDF) ---------- */
+.print-head { display: none; }
+@media print {
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+  html { font-size: 13px; }
+  .demo-bar, .welcome, .dash-grid > aside, .fb-box, .fb-end { display: none !important; }
+  .dash-grid, .dash-grid.done { display: block; }
+  .print-head { display: block; border-bottom: 2px solid var(--brand); padding-bottom: 6px; margin-bottom: 14px; }
+  .ph-brand { font-weight: 800; font-size: 1.1rem; }
+  .ph-brand span { color: #F5B700; }
+  .ph-brand i { font-style: normal; font-weight: 600; color: var(--ink-2); }
+  .ph-sub { font-size: .82rem; color: var(--ink-2); }
+  /* sections flow from page to page instead of jumping whole to the next page and leaving gaps */
+  .rx { display: block; }
+  .rx > * { margin-bottom: 16px; }
+  .rx > .card { break-inside: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+  .rx > .card + .card { border-top: 1.5px solid var(--line); padding-top: 14px; }
+  .rx .section-title, .rx h3, .rx h4, .rx .rx-h4 { break-after: avoid; }
+  .rx tr, .rx li, .rx .dim-row, .rx .rx-area, .rx .rx-type, .rx .dial, .rx .tiles-row, .rx .rx-detail, .rx .rx-radar, .rx .rx-apt > *, .rx .disclaimer, .rx .rx-index { break-inside: avoid; }
+  .rx thead { display: table-header-group; }
+  .rx-letter { padding: 0 !important; }
+  .rx-letter p { margin-bottom: 7px; line-height: 1.5; }
+  .rx-logo { margin-bottom: 10px; }
+  .score-hero { break-inside: avoid; border-radius: 16px; box-shadow: none; }
+  .rx > .score-hero { break-after: page; } /* page 1 = cover letter and leading types; the report starts on page 2 */
+  .rx-radar { max-width: 380px; }
+  .rx-table td, .profile-row span { overflow-wrap: break-word; }
+  .rx-table th, .rx-table td { padding: 7px 9px; }
+  .rx, .rx * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 .rx-table td, .profile-row span { overflow-wrap: anywhere; }

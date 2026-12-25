@@ -488,12 +488,14 @@ table.data.resp-table td { white-space: normal; vertical-align: top; }
   .rx { display: block; }
   .rx > * { margin-bottom: 16px; }
   .rx > .card { break-inside: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
-  .rx-letter { break-after: page; padding-top: 6mm !important; }
-  .rx-letter p { margin-bottom: 9px; line-height: 1.6; font-size: 1.04rem; }
+  .rx-letter { padding-top: 2mm !important; }
+  .rx-letter p { margin-bottom: 7px; line-height: 1.5; font-size: 1rem; }
   .rx-letter .rx-logo { display: none; }
-  .rx > .card:not(.rx-letter):not(.rx-s1):not(.rx-riasec):not(.admin-only) { break-before: page; }
-  .rx > .rx-riasec { margin-top: 8mm; } /* part of section 2: carries on from the same page */
-  .rx .section-title { display: block; margin-bottom: 18px; padding-top: 4mm; }
+  /* Sections follow on from each other (no forced page breaks, so no half-empty pages); a title is never left alone at the foot of a page. */
+  .rx > .card:not(.rx-letter) { margin-top: 8mm; }
+  .rx .section-title { display: block; margin-bottom: 18px; padding-top: 4mm; break-inside: avoid; }
+  .rx .section-title + * { break-before: avoid; }
+  .rx-s1 table { break-inside: avoid; } /* the short "how to read" table stays in one piece */
   .rx .section-title::before { content: ""; display: block; width: 18mm; height: 4px; border-radius: 4px; background: #67c6dd; margin-bottom: 10px; }
   .rx .section-title h3 { font-size: 1.75rem; color: #16353d; }
   .rx .section-title > span { display: block; margin-top: 4px; font-size: .9rem; }

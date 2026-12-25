@@ -322,10 +322,17 @@ function renderDiscoverReport(r, opts = {}) {
       <div class="dial-poles"><i>${esc(TRAITS[t.key].poles[0])}</i><i>${esc(TRAITS[t.key].poles[1])}</i></div>
       <b>${fmt1(t.mean)} / 5</b><span>${esc(TRAITS[t.key].short)}</span></div>`;
   };
-  const tileColor = (a) => (a.pct >= 85 ? '#11806f' : a.pct > 50 ? '#f0a53a' : '#e2572e');
-  const tiles = (a) => `<div class="tiles-row"><span class="tiles-name">${esc(a.name.replace(' Reasoning', '').replace(' and ', ' & '))}</span>
-      <span class="tiles">${Array.from({ length: a.max }, (_, i) => `<i style="${i < a.score ? `background:${tileColor(a)};border-color:${tileColor(a)}` : `border-color:${tileColor(a)}`}"></i>`).join('')}</span>
-      <b style="color:${tileColor(a)}">${a.score}/${a.max}</b></div>`;
+  // Aptitude colours, as the customer asked: by number of correct answers (6 or more green, 4 to 5 yellow, 0 to 3 red),
+  // in pastel shades. fill = tiles and bars, line = outlines, ink = the score text (darker, so it stays readable).
+  const APT_COLORS = {
+    green: { fill: '#a8dcc5', line: '#7cc3a5', ink: '#1f7a5c' },
+    yellow: { fill: '#f9e0a0', line: '#ecc76a', ink: '#946400' },
+    red: { fill: '#f6b9b3', line: '#e8908a', ink: '#b3463d' },
+  };
+  const aptColor = (a) => APT_COLORS[a.score >= 6 ? 'green' : a.score >= 4 ? 'yellow' : 'red'];
+  const tiles = (a) => { const c = aptColor(a); return `<div class="tiles-row"><span class="tiles-name">${esc(a.name.replace(' Reasoning', '').replace(' and ', ' & '))}</span>
+      <span class="tiles">${Array.from({ length: a.max }, (_, i) => `<i style="${i < a.score ? `background:${c.fill};border-color:${c.line}` : `border-color:${c.line}`}"></i>`).join('')}</span>
+      <b style="color:${c.ink}">${a.score}/${a.max}</b></div>`; };
 
   // ----- career field map: interest, reasoning and personal style rated Strong / Some / Check
   const rateInterest = (f) => { const best = Math.max(...f.int.map((k) => area[k].score ?? 0)); return best >= 33 ? 'Strong' : best >= 25 ? 'Some' : 'Less'; };
@@ -493,12 +500,12 @@ function renderDiscoverReport(r, opts = {}) {
       <div class="rx-apt">
         <div class="tiles-chart">${aptSorted.map(tiles).join('')}</div>
         <div class="apt-compare">
-          ${aptSorted.map((a) => `<div class="mini"><span>${esc(a.name)}</span><b>${a.pct}%</b><div class="bar" style="grid-column:1/-1"><i style="background:${tileColor(a)}" data-w="${a.pct}"></i></div></div>`).join('')}
+          ${aptSorted.map((a) => `<div class="mini"><span>${esc(a.name)}</span><b>${a.pct}%</b><div class="bar" style="grid-column:1/-1"><i style="background:${aptColor(a).fill}" data-w="${a.pct}"></i></div></div>`).join('')}
           <p class="small muted" style="margin:0">Share of questions answered correctly in each section, so sections of different lengths can be compared.</p>
         </div>
       </div>
       ${aptSorted.map((a) => `
-        <div class="rx-area" style="border-left-color:${tileColor(a)}">
+        <div class="rx-area" style="border-left-color:${aptColor(a).line}">
           <h4>${esc(a.name)}: ${a.score} of ${a.max}</h4>
           <p>${esc(APT_TEXT[a.key] ? APT_TEXT[a.key][aptLevel(a)] : '')}</p>
         </div>`).join('')}

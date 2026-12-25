@@ -447,10 +447,12 @@ table.data.resp-table td { white-space: normal; vertical-align: top; }
 @media print {
   @page {
     size: A4; margin: 14mm 14mm 16mm;
+    /* Empty boxes claim the top margin, so the browser's own date, title and web address are not printed there. */
+    @top-left { content: ""; } @top-right { content: ""; }
     @bottom-left { content: "Nxpath Career Navigator  ·  Career Discovery Report"; font: 600 8pt "Plus Jakarta Sans", sans-serif; color: #6b8a92; }
     @bottom-right { content: counter(page) " / " counter(pages); font: 700 8pt "Plus Jakarta Sans", sans-serif; color: #0e7490; }
   }
-  @page cover { @bottom-left { content: none; } @bottom-right { content: none; } }
+  @page cover { @bottom-left { content: ""; } @bottom-right { content: ""; } } /* empty, not none: none lets the browser's footer back in */
   /* admin "Result Card" printout starts at the cover like the student's; the full admin report has no cover */
   body.print-student-card .print-brand, body.print-student-card .drawer-body > section:first-of-type { display: none !important; }
   body.print-full .rx-cover { display: none !important; }

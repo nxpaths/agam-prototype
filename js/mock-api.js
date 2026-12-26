@@ -9,7 +9,7 @@
   const { QUESTIONNAIRES, BOARDS, questionnaireKeyFor, publicQuestionnaire, timedDeadline, lockAnswers, untimedMissing } = window.NxpathQuestions;
   const { score, CSV_SCORE_HEAD, csvScoreCells, CSV_ANSWER_HEAD, csvAnswerCells } = window.NxpathScoring;
   const { normUtr, validUtr, accessOf, checkSheetRow, slipPassword, SCHOOL_PAY_MODES, schoolPayStatus } = window.NxpathAccess;
-  const DB_KEY = 'nxpath_demo_db_v6', SID_KEY = 'nxpath_demo_sid', ADMIN_KEY = 'nxpath_demo_admin';
+  const DB_KEY = 'nxpath_demo_db_v7', SID_KEY = 'nxpath_demo_sid', ADMIN_KEY = 'nxpath_demo_admin';
   const ADMIN_PASSWORD = 'demo123';
   const MAX_VIOLATIONS = 3;
   const randInt = (n) => Math.floor(Math.random() * n);

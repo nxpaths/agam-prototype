@@ -717,6 +717,8 @@ const DISCOVER_APT = [
   ["Meena can paint a wall three times as fast as Ravi. Working together, they finish it in 9 hours. How long would Ravi take alone?", ["36 hours", "27 hours", "18 hours", "12 hours"]],
   ["A water tank is 3/5 full. After 40 more litres are poured in, it is 4/5 full. How much can the tank hold?", ["120 litres", "160 litres", "240 litres", "200 litres"]],
   ["Which number comes next?  2, 6, 12, 20, 30, ___", ["40", "42", "44", "36"]],
+  // 104: DRAFT question written for Nxpath when the customer moved one question from Verbal to Numerical (Numerical 4 → 5, Verbal 9 → 8). The customer should review it.
+  ["The ratio of boys to girls in a class is 3 : 5. There are 40 students in the class. How many girls are there?", ["15", "24", "25", "30"]],
   ["Which word is spelt correctly?", ["Neccessary", "Necessary", "Necesary", "Neccesary"]],
   ["Choose the word closest in meaning to FRAGILE.", ["Strong", "Heavy", "Delicate", "Rough"]],
   ["Complete the sentence: My sister ______ the violin since she was six.", ["plays", "is playing", "played", "has been playing"]],
@@ -725,7 +727,6 @@ const DISCOVER_APT = [
   ["Ravi said, “The test was a piece of cake.” What did he mean?", ["Cake was served after the test", "The test was very long", "The test was very easy", "The test was put off"]],
   ["Butterfly : Caterpillar :: Frog : ?", ["Pond", "Fish", "Insect", "Tadpole"]],
   ["Choose the word opposite in meaning to SCARCE.", ["Plentiful", "Rare", "Limited", "Costly"]],
-  ["All science club members may use the lab. Meera is a science club member. Which statement must be true?", ["Meera likes science the most", "Meera may use the lab", "Only Meera may use the lab", "Everyone who uses the lab is a club member"]],
   ["You want to push a heavy box up into a truck. Which choice needs the least pushing force? (Ignore friction.)", ["A short, steep plank", "Lifting it straight up", "A long, gently sloping plank", "Pulling it straight up with a rope"]],
   ["What is the tool in the picture mainly used for?", ["Holding pieces firmly together", "Cutting a metal wire", "Measuring length", "Making holes"]],
   ["Two equal forces pull a box that is at rest, as shown. What will the box do?", ["Move to the left", "Move to the right", "Stay at rest", "Move upwards"]],
@@ -745,8 +746,9 @@ const DISCOVER_LOGICAL = [
   ['You walk 4 km north, then turn right and walk 3 km. In which direction are you now from where you started?', ['North-east', 'North-west', 'South-east', 'East']],
   ['No cats are dogs. All puppies are dogs. Which statement must be true?', ['Some puppies are cats', 'No puppies are cats', 'All dogs are puppies', 'Some cats are puppies']],
 ];
-// answer key for 100–120 from the assessor manual, then 121–126 (draft logical reasoning)
-const DISCOVER_KEY = 'CADBBCDBACDABCACDBABA' + 'BADCAB';
+// answer key: 100–103 numerical, 104 the draft numerical question, 105–112 verbal, 113–120 applied (all from the assessor
+// manual, minus its last verbal question "All science club members…", removed at the customer's request), then 121–126 (draft logical reasoning)
+const DISCOVER_KEY = 'CADB' + 'C' + 'BCDBACDA' + 'CACDBABA' + 'BADCAB';
 const DISCOVER_PICTURES = {
   114: 'A C-shaped metal frame with a screw that tightens against one end',
   115: 'A box on the floor pulled left by 20 N and right by 20 N',
@@ -772,8 +774,8 @@ const DISCOVER_SCALES = {
     { key: 'workhabits', name: 'Work habits and attitude', from: 88, to: 99, about: 'Finishing work, planning and keeping going' },
   ],
   aptitude: [
-    { key: 'numerical', name: 'Numerical Reasoning', from: 100, to: 103, about: 'Working with numbers, fractions and number patterns' },
-    { key: 'verbal', name: 'Verbal Reasoning', from: 104, to: 112, about: 'Spelling, word meaning, grammar and reasoning with words' },
+    { key: 'numerical', name: 'Numerical Reasoning', from: 100, to: 104, about: 'Working with numbers, fractions, ratios and number patterns' },
+    { key: 'verbal', name: 'Verbal Reasoning', from: 105, to: 112, about: 'Spelling, word meaning, grammar and reasoning with words' },
     { key: 'applied', name: 'Applied and Mechanical Reasoning', from: 113, to: 120, about: 'Forces, tools, machines and everyday science' },
     { key: 'logical', name: 'Logical Reasoning', from: 121, to: 126, about: 'Patterns, codes, order and drawing conclusions' },
   ],

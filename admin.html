@@ -81,10 +81,10 @@
       </div>
 
       <div class="hidden" id="tabPayments">
-        <div class="note" style="margin-bottom:16px"><span>₹</span><span>Students pay the test fee by UPI straight to your account and enter the 12-digit transaction ID (UTR). Find the same UTR and amount in your bank / UPI app, then <b>Approve</b> — the student's test unlocks immediately. <b>Reject</b> asks them to check the number again.</span></div>
+        <div class="note" style="margin-bottom:16px"><span>₹</span><span><b>Online payments</b> (through Cashfree) unlock the student's test by themselves and appear here as <b>Paid · Online</b> — nothing to check. <b>UPI QR payments</b> (only when online payment is switched off in Settings): the student enters the 12-digit transaction ID (UTR); find the same UTR and amount in your bank / UPI app, then <b>Approve</b> to unlock the test, or <b>Reject</b> to ask them to check the number.</span></div>
         <section class="card">
           <div class="toolbar">
-            <input class="input search" id="pq" placeholder="Search name, ID, mobile or UTR…">
+            <input class="input search" id="pq" placeholder="Search name, ID, mobile, UTR or order…">
             <select class="input" id="pStatus">
               <option value="pending">To verify</option><option value="rejected">Rejected</option><option value="unpaid">Not paid yet</option><option value="paid">Paid</option><option value="">All individual students</option>
             </select>
@@ -92,7 +92,7 @@
           </div>
           <div class="table-wrap">
             <table class="data">
-              <thead><tr><th>Submitted</th><th>Student</th><th>Amount</th><th>UPI transaction ID (UTR)</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
+              <thead><tr><th>Paid / sent</th><th>Student</th><th>Amount</th><th>Payment reference</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
               <tbody id="payRows"></tbody>
             </table>
           </div>
@@ -113,17 +113,20 @@
       <div class="hidden" id="tabSettings">
         <div class="settings-grid">
           <form class="card card-pad" id="settingsForm" novalidate>
-            <h3>Test fee &amp; UPI</h3>
-            <p class="muted small">Individual students pay this amount by UPI before their test unlocks. Students registered through a school never pay here.</p>
+            <h3>Test fee &amp; payment</h3>
+            <p class="muted small">Individual students pay this amount before their test unlocks. Students registered through a school never pay here.</p>
             <div class="form-error hidden"></div>
             <div class="field"><label>Test fee (₹)</label><input class="input" name="fee" inputmode="numeric" maxlength="6"><div class="small muted" style="margin-top:4px">Set 0 to make the test free.</div></div>
-            <div class="field"><label>UPI ID that receives the money</label><input class="input" name="upiId" maxlength="100" placeholder="e.g. nxpath@okaxis or your PhonePe / Paytm Business UPI ID" autocomplete="off"></div>
+            <div class="field"><label>How students pay</label>
+              <select class="input" name="payMode"><option value="online">Online (Cashfree) — unlocks automatically</option><option value="upi">UPI QR — you approve each payment</option></select>
+              <div class="small muted" style="margin-top:4px" id="gatewayState"></div></div>
+            <div class="field"><label>UPI ID that receives the money <span class="muted" id="upiBackup">(backup)</span></label><input class="input" name="upiId" maxlength="100" placeholder="e.g. nxpath@okaxis or your PhonePe / Paytm Business UPI ID" autocomplete="off"></div>
             <div class="field"><label>Name shown to students when paying</label><input class="input" name="upiName" maxlength="60"></div>
             <button class="btn btn-primary" type="submit">Save settings</button>
           </form>
           <div class="card card-pad" style="text-align:center">
             <h3>What students see</h3>
-            <p class="muted small">Scan this with your own phone to test the UPI ID before sharing the website. (Cancel before paying.)</p>
+            <p class="muted small" id="settingsHint">Scan this with your own phone to test the UPI ID before sharing the website. (Cancel before paying.)</p>
             <div class="qr" id="settingsQr" style="margin:0 auto"></div>
             <div class="pay-amount" id="settingsAmt" style="margin-top:12px"></div>
             <div class="muted small" id="settingsTo"></div>

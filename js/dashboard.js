@@ -62,6 +62,14 @@
     return;
   }
 
+  // ---------- back from the online payment page (Cashfree sends the student to dashboard.html?order=…) ----------
+  const returnedOrder = new URLSearchParams(location.search).get('order');
+  if (returnedOrder) {
+    history.replaceState(null, '', 'dashboard.html');
+    if (!acc.canStart && ['pay', 'rejected', 'verifying'].includes(acc.reason)) return confirmOnline(returnedOrder);
+    if (pay.status === 'paid' && a.status === 'not_started') sessionStorage.setItem('nxpath_just_paid', '1');
+  }
+
   // ---------- before the test: payment / waiting / school window ----------
   if (a.status !== 'in_progress' && !acc.canStart) {
     if (acc.reason === 'pay' || acc.reason === 'rejected') return renderPayment();
@@ -103,8 +111,94 @@
   }
   if (sessionStorage.getItem('nxpath_just_paid')) { sessionStorage.removeItem('nxpath_just_paid'); toast('Payment verified — your test is unlocked!', 'ok'); }
 
-  // ---------- individual: pay by UPI ----------
+  // ---------- individual: pay online (Cashfree) ----------
+  function renderOnline(errMsg) {
+    const rejected = acc.reason === 'rejected';
+    main.innerHTML = `
+      <div class="card pay-card">
+        ${steps(2)}
+        ${rejected ? `<div class="note bad-note" style="margin-bottom:18px"><span>!</span><span><b>We couldn't verify your earlier UPI payment.</b> ${esc(pay.note || '')} Please pay online below; if money was taken earlier, contact us and we will refund it.</span></div>` : ''}
+        <h2 style="font-size:1.6rem;margin:0 0 6px">Pay the test fee to unlock your assessment</h2>
+        <p class="muted" style="margin-bottom:18px">Pay securely online. Your test unlocks the moment the payment goes through — no waiting for anyone to check it.</p>
+        <div class="pay-online">
+          <div>
+            <div class="small muted" style="font-weight:700">Amount</div>
+            <div class="pay-amount">₹${esc(pay.fee)}</div>
+            <div class="pay-to small">Assessment fee · User ID <b>${esc(p.id)}</b></div>
+          </div>
+          <ul class="pay-ways" aria-label="Ways to pay"><li>UPI</li><li>Debit / credit card</li><li>Net banking</li><li>Wallets</li></ul>
+        </div>
+        <div class="form-error ${errMsg ? '' : 'hidden'}" id="payErr">${esc(errMsg || '')}</div>
+        <button class="btn btn-accent btn-block btn-lg" id="payNow">Pay ₹${esc(pay.fee)} securely →</button>
+        <p class="small muted pay-secure">🔒 Payments are handled by Cashfree Payments. Nxpath never sees your card or bank details.</p>
+        <p class="small" style="margin:6px 0 0;text-align:center"><button type="button" class="link-btn" id="payCheck">Already paid? Check the payment</button></p>
+      </div>`;
+    const err = $('#payErr'), btn = $('#payNow');
+    const showErr = (m) => { err.textContent = m; err.classList.remove('hidden'); };
+    btn.onclick = async () => {
+      err.classList.add('hidden'); busy(btn, true, 'Opening the payment page…');
+      try {
+        const r = await api('/api/payment/order', {});
+        if (r.paid) { sessionStorage.setItem('nxpath_just_paid', '1'); location.reload(); return; }
+        if (r.demo) { busy(btn, false); return demoCheckout(r.orderId); } // prototype only: no money moves
+        await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
+        const cf = window.Cashfree({ mode: r.mode === 'production' ? 'production' : 'sandbox' });
+        const out = await cf.checkout({ paymentSessionId: r.paymentSessionId, redirectTarget: '_self' });
+        if (out && out.error) throw new Error(out.error.message || 'The payment page could not be opened.');
+      } catch (ex) { busy(btn, false); showErr(ex.message || 'The payment page could not be opened. Please try again.'); }
+    };
+    $('#payCheck').onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try {
+        const r = await api('/api/payment/verify', {});
+        if (r.payment && r.payment.status === 'paid') { sessionStorage.setItem('nxpath_just_paid', '1'); location.reload(); return; }
+        showErr('No completed payment found yet. If money was taken from your account, wait a few minutes and check again.');
+      } catch (ex) { showErr(ex.status === 404 ? 'No payment has been started yet. Use the Pay button above.' : ex.message); }
+      b.disabled = false;
+    };
+  }
+  // After the payment page: ask the server (which asks Cashfree) whether the order was paid.
+  async function confirmOnline(orderId) {
+    main.innerHTML = `
+      <div class="card pay-card" style="text-align:center">
+        ${steps(2)}
+        <div class="verify-ic">⏳</div>
+        <h2 style="font-size:1.6rem;margin:6px 0">Confirming your payment…</h2>
+        <p class="muted">This takes a few seconds. Please don't close this page.</p>
+      </div>`;
+    for (let i = 0; i < 5; i++) {
+      try {
+        const r = await api('/api/payment/verify', { orderId });
+        if (r.payment && r.payment.status === 'paid') { sessionStorage.setItem('nxpath_just_paid', '1'); location.reload(); return; }
+        if (r.status !== 'ACTIVE') break; // expired, failed or amount mismatch
+      } catch { /* try again */ }
+      await new Promise((res) => setTimeout(res, 3000));
+    }
+    renderOnline('Your payment was not completed. If money was taken from your account, it will show here within a few minutes — use "Check the payment" below. Otherwise, please try again.');
+  }
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (window.Cashfree) return resolve();
+      const el = document.createElement('script'); el.src = src;
+      el.onload = resolve; el.onerror = () => reject(new Error('The payment page could not be loaded. Please check your internet connection and try again.'));
+      document.head.appendChild(el);
+    });
+  }
+  // Prototype only: stands in for Cashfree's payment page.
+  function demoCheckout(orderId) {
+    const m = modal(`<div class="modal-icon">₹</div><h2>Payment page (prototype)</h2>
+      <p class="muted">On the real website, Cashfree's secure payment page opens here, where the student pays ₹${esc(pay.fee)} by UPI, card or net banking. No money moves in this prototype.</p>
+      <div class="grid-2" style="gap:10px;margin-top:14px"><button class="btn btn-outline" data-r="fail">Cancel the payment</button><button class="btn btn-primary" data-r="ok">Pay successfully</button></div>`);
+    m.el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-r]'); if (!b) return;
+      await api('/api/payment/demo-complete', { orderId, ok: b.dataset.r === 'ok' });
+      location.href = 'dashboard.html?order=' + encodeURIComponent(orderId);
+    });
+  }
+
+  // ---------- individual: pay by UPI QR (backup, when online payment is switched off) ----------
   function renderPayment() {
+    if (pay.online) return renderOnline();
     const amount = Number(pay.fee).toFixed(2);
     const note = `Nxpath test ${p.id}`;
     const link = `upi://pay?pa=${encodeURIComponent(pay.upiId)}&pn=${encodeURIComponent(pay.upiName || 'Nxpath')}&am=${amount}&cu=INR&tn=${encodeURIComponent(note)}`;
@@ -173,7 +267,7 @@
         <div class="note" style="margin:16px 0"><span>i</span><span>You can close this page. Log in again later with your User ID <b>${esc(p.id)}</b> and password to start the test.</span></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn btn-primary" id="checkAgain">Check again</button>
-          <button class="btn btn-outline" id="fixUtr">Entered a wrong number? Change it</button>
+          ${pay.online ? '<button class="btn btn-outline" id="fixUtr">Pay online instead</button>' : '<button class="btn btn-outline" id="fixUtr">Entered a wrong number? Change it</button>'}
         </div>
       </div>`;
     $('#checkAgain').onclick = () => location.reload();

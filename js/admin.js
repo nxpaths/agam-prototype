@@ -138,7 +138,7 @@
         <td class="muted" style="white-space:nowrap">${s.paymentAt ? fmtDateTime(s.paymentAt) : '—'}</td>
         <td><b>${esc(s.name)}</b><div class="muted small"><span class="tnum" style="color:var(--brand)">${esc(s.id)}</span> · ${esc(s.mobile)}</div></td>
         <td class="tnum"><b>₹${esc(settings.fee)}</b></td>
-        <td>${s.paymentRef ? `<span class="utr">${esc(s.paymentRef)}</span> <button class="btn btn-ghost btn-sm" data-copy="${esc(s.paymentRef)}" title="Copy">⧉</button>` : '<span class="muted">—</span>'}
+        <td>${s.paymentMethod === 'online' && s.paymentRef ? `<span class="badge brand">Online</span> <span class="muted small tnum">${esc(s.paymentRef)}</span>` : s.paymentRef ? `<span class="utr">${esc(s.paymentRef)}</span> <button class="btn btn-ghost btn-sm" data-copy="${esc(s.paymentRef)}" title="Copy">⧉</button>` : '<span class="muted">—</span>'}
           ${s.payment === 'rejected' && s.paymentNote ? `<div class="muted small">Reason: ${esc(s.paymentNote)}</div>` : ''}</td>
         <td>${PAY[s.payment] || ''}${s.paidAt && s.payment === 'paid' ? `<div class="muted small">${fmtDateTime(s.paidAt)}</div>` : ''}</td>
         <td style="text-align:right;white-space:nowrap">
@@ -446,12 +446,26 @@
   // ================= Settings =================
   function fillSettings() {
     const f = $('#settingsForm');
-    f.fee.value = settings.fee; f.upiId.value = settings.upiId; f.upiName.value = settings.upiName;
+    f.fee.value = settings.fee; f.upiId.value = settings.upiId; f.upiName.value = settings.upiName; f.payMode.value = settings.payMode || 'online';
+    const g = settings.gateway || {};
+    $('#gatewayState').innerHTML = g.ready
+      ? `Cashfree is connected (${g.mode === 'production' ? '<b>live</b> — real payments' : '<b>test mode</b> — no real money'}). Students pay by UPI, card or net banking.${g.webhook ? ` Webhook address for the Cashfree dashboard: <span class="utr">${esc(g.webhook)}</span>` : ''}`
+      : '<b style="color:var(--bad)">Cashfree keys are not set on the server yet</b>, so students pay by UPI QR until they are added.';
     previewQr();
   }
   function previewQr() {
     const f = $('#settingsForm');
     const fee = Number(f.fee.value) || 0;
+    const online = f.payMode.value === 'online' && settings.gateway && settings.gateway.ready;
+    $('#upiBackup').classList.toggle('hidden', !online);
+    $('#settingsHint').classList.toggle('hidden', !!online);
+    if (online) {
+      $('#settingsAmt').textContent = fee ? '₹' + fee : 'Free';
+      $('#settingsTo').innerHTML = fee ? 'Students press <b>Pay securely</b> and pay on Cashfree\'s page by UPI, card or net banking. Their test unlocks as soon as the payment goes through.' : 'Students start the test without paying.';
+      $('#settingsQr').style.display = 'none';
+      return;
+    }
+    $('#settingsQr').style.display = '';
     const link = `upi://pay?pa=${encodeURIComponent(f.upiId.value.trim())}&pn=${encodeURIComponent(f.upiName.value.trim())}&am=${fee.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Nxpath test NXP2600000')}`;
     $('#settingsAmt').textContent = fee ? '₹' + fee : 'Free';
     $('#settingsTo').innerHTML = fee ? `to <b>${esc(f.upiName.value)}</b> · ${esc(f.upiId.value)}` : 'Students start the test without paying.';
@@ -469,7 +483,7 @@
     e.preventDefault();
     const f = e.currentTarget, err = $('.form-error', f), btn = $('button[type=submit]', f);
     err.classList.add('hidden'); busy(btn, true, 'Saving…');
-    try { settings = await api('/api/admin/settings', { fee: Number(f.fee.value), upiId: f.upiId.value, upiName: f.upiName.value }); toast('Settings saved', 'ok'); fillSettings(); load(true); }
+    try { settings = await api('/api/admin/settings', { fee: Number(f.fee.value), upiId: f.upiId.value, upiName: f.upiName.value, payMode: f.payMode.value }); toast('Settings saved', 'ok'); fillSettings(); load(true); }
     catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
     finally { busy(btn, false); }
   });
@@ -530,7 +544,7 @@
       payBox = `<div class="note" style="margin-top:14px"><span>🏫</span><span><b>Registered through the school</b> — ${due ? `<b style="color:var(--bad)">${esc(p.school)} has not fully paid yet, so the test is locked.</b> Record the payment in Schools.` : `paid by ${esc(p.school)}.`} Test window: <b>${d.batch ? fmtWindow(d.batch.windowStart, d.batch.windowEnd) : 'not set'}</b>.</span></div>`;
     } else if (pay.required) {
       payBox = `<div class="note" style="margin-top:14px;align-items:center;flex-wrap:wrap">
-        <span><b>Test fee ₹${esc(pay.fee)}:</b> ${PAY[pay.status] || ''} ${pay.ref ? `· UTR <b class="utr">${esc(pay.ref)}</b>` : ''} ${pay.submittedAt ? `· sent ${fmtDateTime(pay.submittedAt)}` : ''} ${pay.paidAt ? `· verified ${fmtDateTime(pay.paidAt)}` : ''}
+        <span><b>Test fee ₹${esc(pay.fee)}:</b> ${PAY[pay.status] || ''} ${pay.method === 'online' && pay.ref ? `· paid online, order <b class="tnum">${esc(pay.ref)}</b>` : pay.ref ? `· UTR <b class="utr">${esc(pay.ref)}</b>` : ''} ${pay.submittedAt ? `· sent ${fmtDateTime(pay.submittedAt)}` : ''} ${pay.paidAt ? `· verified ${fmtDateTime(pay.paidAt)}` : ''}
           ${pay.status === 'rejected' && pay.note ? `<br><span class="muted small">Reason: ${esc(pay.note)}</span>` : ''}</span>
         <span style="margin-left:auto;display:flex;gap:8px">
           ${pay.status === 'pending' ? '<button class="btn btn-primary btn-sm" id="approve">✓ Approve</button><button class="btn btn-outline btn-sm" id="reject">Reject</button>'

@@ -3,13 +3,13 @@
  * In-browser backend for the static prototype (GitHub Pages).
  * Mirrors server.js routes; data lives in this browser's localStorage,
  * seeded from data/demo-data.js (dummy students). No real money moves:
- * the UPI transaction ID is checked by hand in Admin → Payments, as on the real site.
+ * online payment opens a stand-in for Cashfree's page (pay or cancel), and the UPI QR backup is checked by hand in Admin → Payments.
  */
 (function () {
   const { QUESTIONNAIRES, BOARDS, questionnaireKeyFor, publicQuestionnaire, timedDeadline, lockAnswers, untimedMissing } = window.NxpathQuestions;
   const { score, CSV_SCORE_HEAD, csvScoreCells, CSV_ANSWER_HEAD, csvAnswerCells } = window.NxpathScoring;
   const { normUtr, validUtr, accessOf, checkSheetRow, slipPassword, SCHOOL_PAY_MODES, schoolPayStatus } = window.NxpathAccess;
-  const DB_KEY = 'nxpath_demo_db_v7', SID_KEY = 'nxpath_demo_sid', ADMIN_KEY = 'nxpath_demo_admin';
+  const DB_KEY = 'nxpath_demo_db_v8', SID_KEY = 'nxpath_demo_sid', ADMIN_KEY = 'nxpath_demo_admin';
   const ADMIN_PASSWORD = 'demo123';
   const MAX_VIOLATIONS = 3;
   const randInt = (n) => Math.floor(Math.random() * n);
@@ -61,7 +61,10 @@
   const batchView = (b) => (b ? { id: b.id, school: b.school, district: b.district, board: b.board, windowStart: b.windowStart || null, windowEnd: b.windowEnd || null } : null);
   const accessFor = (db, s) => { const b = batchOf(db, s); return accessOf({ source: s.source, payStatus: s.payStatus, fee: db.settings.fee, schoolPaid: !!b && schoolPayStatus(b.feeTotal, b.feePaid) === 'paid', windowStart: b?.windowStart || null, windowEnd: b?.windowEnd || null, now: Date.now() }); };
   const payView = (db, s) => ({ required: s.source !== 'school' && db.settings.fee > 0, fee: db.settings.fee, status: s.source === 'school' ? 'school' : s.payStatus,
-    ref: s.payRef || null, note: s.payNote || null, submittedAt: s.payAt || null, paidAt: s.paidAt || null });
+    ref: s.payRef || null, note: s.payNote || null, submittedAt: s.payAt || null, paidAt: s.paidAt || null, method: s.payMethod || null, online: onlineOn(db) });
+  // The prototype pretends Cashfree is connected (test mode); the admin can switch back to UPI QR in Settings.
+  const onlineOn = (db) => (db.settings.payMode || 'online') === 'online';
+  const settingsView = (db) => ({ fee: db.settings.fee, upiId: db.settings.upiId, upiName: db.settings.upiName, payMode: db.settings.payMode || 'online', gateway: { ready: true, mode: 'sandbox', webhook: '' } });
   // the end of the timed part once started, or the school's window, whichever comes first
   const deadlineOf = (a, b) => {
     if (!a) return null;
@@ -224,11 +227,37 @@
       Object.assign(a, { status: 'submitted', answers, submittedAt: now(), autoSubmitted: auto, result: score(a.questionnaire, answers) });
       return { attempt: attemptView(a) };
     },
+    // Prototype online payment: no money moves. dashboard.js shows a stand-in for Cashfree's payment page.
+    'POST /api/payment/order': (db) => {
+      const s = me(db);
+      if (s.source === 'school') fail(400, 'Your school has already paid for your test.');
+      if (s.payStatus === 'paid') fail(400, 'Your payment is already verified.');
+      if (!onlineOn(db)) fail(400, 'Online payment is not available right now. Please refresh the page.');
+      const orderId = `${s.id}_${Date.now().toString(36)}`;
+      (db.orders = db.orders || []).push({ orderId, studentId: s.id, amount: db.settings.fee, status: 'ACTIVE', createdAt: now() });
+      return { orderId, demo: true };
+    },
+    'POST /api/payment/demo-complete': (db, b) => {
+      const s = me(db), o = (db.orders || []).find((x) => x.orderId === b.orderId && x.studentId === s.id);
+      if (!o) fail(404, 'Payment not found.');
+      if (b.ok && o.status === 'ACTIVE') {
+        o.status = 'PAID';
+        if (s.payStatus !== 'paid') Object.assign(s, { payStatus: 'paid', payMethod: 'online', payRef: o.orderId, payNote: null, payAt: s.payAt || now(), paidAt: now() });
+      }
+      return { ok: true };
+    },
+    'POST /api/payment/verify': (db, b) => {
+      const s = me(db), mine = (db.orders || []).filter((x) => x.studentId === s.id);
+      const o = b.orderId ? mine.find((x) => x.orderId === b.orderId) : mine[mine.length - 1];
+      if (!o) fail(404, 'Payment not found.');
+      return { status: o.status, payment: payView(db, s) };
+    },
     // Prototype: no money moves. The admin approves the UTR in Admin → Payments (password demo123).
     'POST /api/payment': (db, b) => {
       const s = me(db);
       if (s.source === 'school') fail(400, 'Your school has already paid for your test.');
       if (s.payStatus === 'paid') fail(400, 'Your payment is already verified.');
+      if (onlineOn(db)) fail(400, 'Please use the "Pay online" button on your dashboard. Refresh the page to see it.');
       const ref = normUtr(b.ref);
       if (!validUtr(ref)) fail(400, 'Please enter the 12-digit UPI transaction ID (UTR) shown in your payment app (any 12 digits in this prototype).');
       if (db.students.some((x) => x.payRef === ref && x.id !== s.id)) fail(409, 'This transaction ID has already been used. Please check the number and try again.');
@@ -257,7 +286,7 @@
             status: a ? a.status : 'not_started', violations: a ? a.violations : 0, startedAt: a?.startedAt || null, submittedAt: a?.submittedAt || null,
             autoSubmitted: !!a?.autoSubmitted, total: r ? r.total : null, topStream: r ? (r.streams ? r.streams[0].key : r.topKey) : null, streams: r ? r.recommendedStreams : null,
             topInterests: r ? r.topInterests.map((t) => t.name) : null, source: s.source || 'individual', batchId: s.batchId || null,
-            payment: s.source === 'school' ? (schoolPayStatus(batchOf(db, s)?.feeTotal, batchOf(db, s)?.feePaid) === 'paid' ? 'school' : 'school_due') : db.settings.fee > 0 ? s.payStatus : 'free', paymentRef: s.payRef || null, paymentNote: s.payNote || null, paymentAt: s.payAt || null, paidAt: s.paidAt || null,
+            payment: s.source === 'school' ? (schoolPayStatus(batchOf(db, s)?.feeTotal, batchOf(db, s)?.feePaid) === 'paid' ? 'school' : 'school_due') : db.settings.fee > 0 ? s.payStatus : 'free', paymentRef: s.payRef || null, paymentMethod: s.payMethod || '', paymentNote: s.payNote || null, paymentAt: s.payAt || null, paidAt: s.paidAt || null,
           };
         }),
         fee: db.settings.fee,
@@ -298,15 +327,16 @@
       if (s.source === 'school') s.issuedPassword = pw;
       return { password: pw };
     },
-    'GET /api/admin/settings': (db) => { admin(); return { ...db.settings }; },
+    'GET /api/admin/settings': (db) => { admin(); return settingsView(db); },
     'POST /api/admin/settings': (db, b) => {
       admin();
       const fee = Number(b.fee), upiId = clean(b.upiId, 100).replace(/\s/g, ''), upiName = clean(b.upiName, 60);
+      const payMode = b.payMode === 'upi' ? 'upi' : 'online';
       if (!Number.isInteger(fee) || fee < 0 || fee > 100000) fail(400, 'Enter the fee in whole rupees (0 to make the test free).');
-      if (fee > 0 && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9]{2,64}$/.test(upiId)) fail(400, 'Enter a valid UPI ID, for example yourname@okaxis.');
+      if (((fee > 0 && payMode === 'upi') || upiId) && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9]{2,64}$/.test(upiId)) fail(400, 'Enter a valid UPI ID, for example yourname@okaxis.');
       if (upiName.length < 2) fail(400, 'Enter the name shown to students when they pay.');
-      db.settings = { fee, upiId, upiName };
-      return { ...db.settings };
+      db.settings = { fee, upiId, upiName, payMode };
+      return settingsView(db);
     },
     'GET /api/admin/batches': (db) => {
       admin();
@@ -441,7 +471,7 @@
     if (page === 'exam.html') return;
     const bar = document.createElement('div');
     bar.className = 'demo-bar';
-    bar.innerHTML = `<b>Prototype</b> · sample data, stored only in this browser · no real money: enter any 12 digits as the UPI transaction ID, then approve it in <a href="admin.html">Admin → Payments</a> (password demo123) · <a href="#" id="demoReset">Reset demo data</a>`;
+    bar.innerHTML = `<b>Prototype</b> · sample data, stored only in this browser · no real money: "Pay securely" opens a pretend payment page · <a href="admin.html">Admin</a> password demo123 · <a href="#" id="demoReset">Reset demo data</a>`;
     document.body.prepend(bar);
     bar.querySelector('#demoReset').onclick = (e) => {
       e.preventDefault();

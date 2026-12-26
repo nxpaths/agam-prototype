@@ -322,14 +322,14 @@ function renderDiscoverReport(r, opts = {}) {
       <div class="dial-poles"><i>${esc(TRAITS[t.key].poles[0])}</i><i>${esc(TRAITS[t.key].poles[1])}</i></div>
       <b>${fmt1(t.mean)} / 5</b><span>${esc(TRAITS[t.key].short)}</span></div>`;
   };
-  // Aptitude colours, as the customer asked: by number of correct answers (6 or more green, 4 to 5 yellow, 0 to 3 red),
-  // in pastel shades. fill = tiles and bars, line = outlines, ink = the score text (darker, so it stays readable).
+  // Aptitude colours, as the customer chose: by the percentage correct, so sections of different lengths compare fairly
+  // (67% and above green, 45–66% yellow, below 45% red), in pastel shades. fill = tiles and bars, line = outlines, ink = the score text (darker, so it stays readable).
   const APT_COLORS = {
     green: { fill: '#a8dcc5', line: '#7cc3a5', ink: '#1f7a5c' },
     yellow: { fill: '#f9e0a0', line: '#ecc76a', ink: '#946400' },
     red: { fill: '#f6b9b3', line: '#e8908a', ink: '#b3463d' },
   };
-  const aptColor = (a) => APT_COLORS[a.score >= 6 ? 'green' : a.score >= 4 ? 'yellow' : 'red'];
+  const aptColor = (a) => { const p = Math.round(a.score / a.max * 100); return APT_COLORS[p >= 67 ? 'green' : p >= 45 ? 'yellow' : 'red']; };
   const tiles = (a) => { const c = aptColor(a); return `<div class="tiles-row"><span class="tiles-name">${esc(a.name.replace(' Reasoning', '').replace(' and ', ' & '))}</span>
       <span class="tiles">${Array.from({ length: a.max }, (_, i) => `<i style="${i < a.score ? `background:${c.fill};border-color:${c.line}` : `border-color:${c.line}`}"></i>`).join('')}</span>
       <b style="color:${c.ink}">${a.score}/${a.max}</b></div>`; };
